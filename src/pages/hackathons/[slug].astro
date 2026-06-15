@@ -15,7 +15,7 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 
-<PageShell title={`${entry.data.title} | Hackathons`}>
+<PageShell title={`${entry.data.title} | The 100 Hackathoner`}>
   <Prose>
     <p class="meta">Hackathon #{entry.data.number} · {entry.data.event}</p>
     <h1>{entry.data.title}</h1>
@@ -60,8 +60,8 @@ const { Content } = await render(entry);
   }
 
   strong {
-    color: var(--text);
-    font-weight: 700;
+    color: var(--ink);
+    font-weight: 850;
     line-height: 1.5;
   }
 
