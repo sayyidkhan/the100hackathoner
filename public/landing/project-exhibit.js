@@ -157,6 +157,12 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   }
   zoomButtons.forEach(button => button.addEventListener('click', () => updateZoomButtons(scene?.zoomBy(Number(button.dataset.zoom)))));
   exhibit.querySelector('[data-reset]').addEventListener('click', () => { scene?.resetView(); updateZoomButtons(); });
+  exhibit.querySelector('[data-replay]')?.addEventListener('click', () => {
+    paused = reduced.matches;
+    pauseLabel();
+    scene?.setStoryStep(null);
+    autoSteps?.setAttribute('aria-pressed', 'true');
+  });
   stage.querySelector('canvas').addEventListener('keydown', event => { if (event.key === 'Home') updateZoomButtons(); });
   stepButtons.forEach(button => button.addEventListener('click', () => {
     scene?.setStoryStep(Number(button.dataset.storySelect));
@@ -165,7 +171,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   autoSteps?.addEventListener('click', () => {
     const enabled = autoSteps.getAttribute('aria-pressed') !== 'true';
     // Explicitly playing these walkthroughs should also leave motion pause.
-    if (enabled && ['8', '13', '14'].includes(exhibit.dataset.number) && !reduced.matches) {
+    if (enabled && ['8', '13', '14', '83'].includes(exhibit.dataset.number) && !reduced.matches) {
       paused = false;
       pauseLabel();
     }

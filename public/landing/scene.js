@@ -342,6 +342,19 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       scene.environmentIntensity = .6;
       renderer.toneMappingExposure = 1.02;
     }
+    if (currentModel?.userData.studioProfile === 'opc-relate') {
+      const dark=currentTheme==='dark',backdrop=dark?0x111529:0xeeeefa;
+      scene.background.setHex(backdrop);scene.fog.color.setHex(backdrop);
+      renderer.setClearColor(backdrop,1);floor.material.color.setHex(backdrop);
+      hemisphere.color.setHex(0xf1f3ff);hemisphere.groundColor.setHex(0x454564);hemisphere.intensity=.75;
+      key.color.setHex(0xf4f5ff);key.position.set(-4,6,5);key.intensity=2.4;
+      fill.color.setHex(0xd7d6ff);fill.position.set(4,3,5);fill.intensity=1.1;
+      rim.color.setHex(0xa29bff);rim.position.set(2,5,-4);rim.intensity=2.3;
+      scene.environmentIntensity=.95;renderer.toneMappingExposure=.98;
+      key.shadow.normalBias=.002;key.shadow.bias=-.00004;key.shadow.radius=4;
+      Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-5});key.shadow.camera.updateProjectionMatrix();
+      contactShadow.material.opacity=0;paperContact.visible=false;
+    }
     if (cosmos) {
       hemisphere.intensity = .65; hemisphere.color.setHex(0xb9a4e0);
       hemisphere.groundColor.setHex(0x27203d);

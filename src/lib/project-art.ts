@@ -34,6 +34,8 @@ import p20 from '../../public/landing/assets/projects/020-co2unter-v3.png';
 import p31 from '../../public/landing/assets/projects/031-growthguru-garden-v2.png';
 import p34Light from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import fitstakeLight from '../../public/landing/assets/projects/082-fitstake-light-v1.png';
+import opcLight from '../../public/landing/assets/projects/083-opc-relate-light-v3.png';
+import opcDark from '../../public/landing/assets/projects/083-opc-relate-dark-v3.png';
 import p34Dark from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import p35Light from '../../public/landing/assets/projects/035-anginombak-light-v1.png';
 import p35Dark from '../../public/landing/assets/projects/035-anginombak-dark-v1.png';
@@ -135,6 +137,7 @@ export interface ProjectArt {
 }
 
 export const projectArt: Record<number, ProjectArt> = {
+  83: { light: opcLight, dark: opcDark, alt: 'Three floating glass interfaces connect a new enquiry from Riley Tan to a relationship map and an unsent QwenWork follow-up draft.', caption: 'From a new enquiry to a thoughtful follow-up. Keep the person, the context and the next step connected.', model: '/landing/artifacts/opc-relate.js?v=3' },
   22: {light:shoeArt,dark:shoeArt,alt:"Shoe Obituaries: MoMo, ZuZu and BuBu, three beloved pairs in lined walnut coffins with embroidered memorial inscriptions inside their open lids.",caption:"Every step, remembered. MoMo, ZuZu and BuBu — three beloved pairs, three tributes. A farewell for the shoes, a place to keep their stories.",model:"/landing/artifacts/shoeobituaries.js"},
   30: {light:punisherArt,dark:punisherArt,alt:"The Punisher: a sculptural Angel and gentle Devil review a shared task contract, with rock-paper-scissors tokens, groceries and household task props.",caption:"A little accountability, together. Choose your roles, agree on tasks and consequences, then ask your partner to approve what you complete.",model:"/landing/artifacts/punisher.js"},
   43: {light:f1Art,dark:f1Art,alt:"F1 Degens miniature racing circuit and driver-token trading terminal.",caption:"Compare the grid. Follow each driver’s chart, back your pick and sell before the finish. An illustrative simulation of the original F1 Degens concept.",model:"/landing/artifacts/f1-degens.js"},
