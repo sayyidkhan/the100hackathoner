@@ -1,5 +1,56 @@
 [
   {
+    "number": 83,
+    "title": "OPC Relate",
+    "event": "QwenWork × Hashmeta AI One-Person Company Hackathon",
+    "dateLabel": "17 Nov – 23 Nov 2026",
+    "startDate": "2026-11-17",
+    "duration": 7,
+    "durationUnit": "Days",
+    "solution": "A relationship mapper for solo founders and consultants that stores conversation context and turns website enquiries into QwenWork-generated reviews, next actions and follow-up drafts.",
+    "client": null,
+    "country": "Singapore",
+    "location": "Remote",
+    "award": null,
+    "tags": [
+      "Productivity",
+      "Agentic AI"
+    ],
+    "categories": [
+      "Operations & Productivity",
+      "AI & Data"
+    ],
+    "themeCategories": [
+      {
+        "theme": "Agentic AI",
+        "category": "AI & Data"
+      },
+      {
+        "theme": "Productivity",
+        "category": "Operations & Productivity"
+      }
+    ],
+    "organizers": [
+      "Alibaba Cloud",
+      "QwenWork",
+      "Hashmeta AI",
+      "Digital China"
+    ],
+    "members": [
+      "Sayyid",
+      "Nasri"
+    ],
+    "githubUrl": "https://github.com/sayyidkhan/opc-relate",
+    "projectUrl": "https://6cm87843.qwenwork.page/",
+    "eventUrl": "https://one-person-company-hackathon-96f7yf4o51w.qoder.website/",
+    "socialLinks": {
+      "linkedin": [],
+      "instagram": [],
+      "facebook": []
+    },
+    "prize": null
+  },
+  {
     "number": 82,
     "title": "FitStake",
     "event": "Reap x 65labs Agentic Buildathon",
