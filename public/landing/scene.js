@@ -43,7 +43,7 @@ const clamp = THREE.MathUtils.clamp;
  * Construct lazily, then call setActive(true) when the 3D view is displayed.
  * Inactive, offscreen and hidden-document states do not run a rendering loop.
  */
-export function createGalleryScene({ canvas, container, onError = () => {}, onStoryChange = () => {}, onAnnotations = (_points) => {}, theme = 'dark', initialProject = 81, artifactFactory = createArtifact, projectIds = PROJECTS }) {
+export function createGalleryScene({ canvas, container, onError = () => {}, onStoryChange = () => {}, onAnnotations = (_points) => {}, onTravelChange = () => {}, onFlythroughChange = () => {}, onDamageChange = () => {}, onEnemyBaseSelect = () => {}, onCounterattackChange = () => {}, theme = 'dark', initialProject = 81, initialTravel = 0, artifactFactory = createArtifact, projectIds = PROJECTS }) {
   if (!(canvas instanceof HTMLCanvasElement) || !container) {
     throw new TypeError('The gallery needs a canvas and its layout container.');
   }
@@ -93,6 +93,8 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   let frameId = null;
   let lastFrameTime = 0;
   let elapsed = 0;
+  let displayedHealth = null;
+  let displayedKills = null;
   let yaw = INITIAL_YAW;
   let elevation = INITIAL_ELEVATION;
   let distance = 16;
@@ -100,6 +102,10 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   let drag = null;
   let lastInteraction = 0;
   let guidedCamera = true;
+  let travel = 0;
+  let travelGoal = 0;
+  let flythrough = null;
+  let followingPack = false;
 
   // A local studio environment gives ivory, metallic trims and paper edges
   // readable reflections without remote HDRIs or colourful sci-fi lighting.
@@ -327,6 +333,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     scene.environmentIntensity = palette.environment * scale;
     renderer.toneMappingExposure = palette.exposure;
     key.position.set(...(paper ? [-5, 6, 2.5] : [-5, 9, 7]));
+    key.target.position.x = 0;
     key.shadow.normalBias = paper ? .006 : .035;
     key.shadow.bias = paper ? -.00008 : -.00025;
     key.shadow.radius = paper ? 3 : 4;
@@ -937,6 +944,22 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       key.shadow.normalBias = .004;
       key.shadow.radius = 5;
     }
+    if (currentModel?.userData.scoutRoute) {
+      const night = currentTheme === 'dark';
+      const backdrop = night ? 0x0b1620 : 0xc4d0d0;
+      scene.background.setHex(backdrop);
+      scene.fog.color.setHex(backdrop);
+      floor.material.color.setHex(backdrop);
+      hemisphere.color.setHex(0xcadfe8);
+      hemisphere.groundColor.setHex(night ? 0x24323e : 0x596367);
+      hemisphere.intensity = night ? .48 : .7;
+      key.color.setHex(0xe6f4ff); key.position.set(-4, 6, 4); key.intensity = 2.15;
+      fill.color.setHex(0x9dd5ed); fill.intensity = .48;
+      rim.color.setHex(0xffb579); rim.position.set(4, 4, -4); rim.intensity = 2.1;
+      scene.environmentIntensity = .63;
+      key.shadow.normalBias = .007;
+      key.shadow.bias = -.00008;
+    }
     if (currentModel?.userData.studioProfile === 'pal') {
       // Warm side lighting keeps the carved stone and cloth relief legible.
       hemisphere.intensity = .55 * scale;
@@ -986,17 +1009,28 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     requestFrame();
   }
 
+  const shotTarget = new THREE.Vector3();
   function updateCamera() {
     const idle = !paused && !reducedMotion.matches && !drag && performance.now() - lastInteraction > 1800;
     const orbitOffset = idle && currentModel?.userData.autoOrbit !== false ? Math.sin(elapsed * 0.4) * 0.14 : 0;
     const cue = guidedCamera ? currentModel?.userData.cameraCue : null;
-    const angle = yaw + orbitOffset + (cue?.yaw ?? 0);
-    const shotDistance = distance * (cue?.distance ?? 1) / zoom;
-    const shotTarget = target.clone().add(new THREE.Vector3(cue?.x ?? 0, cue?.y ?? 0, cue?.z ?? 0));
+    const shot = currentModel?.userData.scoutRoute?.shot;
+    const angle = yaw + orbitOffset + (shot?.yaw ?? cue?.yaw ?? 0);
+    const pitch = elevation + (shot?.elevation ?? 0);
+    // Keep a useful width around each destination on narrow displays.
+    const shotDistance = (shot ? shot.distance * Math.max(1, 1.35 / camera.aspect) : distance * (cue?.distance ?? 1)) / zoom;
+    if (shot) {
+      shotTarget.copy(shot.target).add(currentModel.position);
+      // Move the shadow camera with the scout so details at either end of a long board cast shadows.
+      key.target.position.x = shotTarget.x;
+      key.position.x = shotTarget.x - 4;
+    } else {
+      shotTarget.set(target.x + (cue?.x ?? 0), target.y + (cue?.y ?? 0), target.z + (cue?.z ?? 0));
+    }
     camera.position.set(
-      shotTarget.x + Math.sin(angle) * Math.cos(elevation) * shotDistance,
-      shotTarget.y + Math.sin(elevation) * shotDistance,
-      shotTarget.z + Math.cos(angle) * Math.cos(elevation) * shotDistance,
+      shotTarget.x + Math.sin(angle) * Math.cos(pitch) * shotDistance,
+      shotTarget.y + Math.sin(pitch) * shotDistance,
+      shotTarget.z + Math.cos(angle) * Math.cos(pitch) * shotDistance,
     );
     camera.lookAt(shotTarget);
   }
@@ -1010,10 +1044,44 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     // Seek-safe performances keep wall-clock pacing at low frame rates. Physics
     // still uses bounded steps; stopFrames resets the clock on pause/visibility changes.
     if (!paused && !reducedMotion.matches && !drag) elapsed += currentModel?.userData.realTimeAnimation ? frameDelta : delta;
+    if (flythrough) {
+      const route = currentModel.userData.scoutRoute;
+      const next = route.flythroughPosition(elapsed - flythrough.startedAt, flythrough.start, flythrough.flight);
+      travel = travelGoal = next ?? 0;
+      route.setPosition(travel);
+      const percent = Math.round(travel * 100);
+      if (percent !== flythrough.percent) {
+        flythrough.percent = percent;
+        onTravelChange(travel);
+      }
+      if (next === null) setFlythrough(false);
+    } else if (travel !== travelGoal && currentModel?.userData.scoutRoute) {
+      travel = THREE.MathUtils.damp(travel, travelGoal, 8, frameDelta);
+      if (reducedMotion.matches || Math.abs(travelGoal - travel) < .0005) travel = travelGoal;
+      currentModel.userData.scoutRoute.setPosition(travel);
+    }
     updateCamera();
     try {
       currentModel?.userData.manipulation?.update(delta, elapsed, paused || reducedMotion.matches);
       currentModel?.userData.animate?.(elapsed);
+      const damage = currentModel?.userData.dcDamage;
+      const offense = currentModel?.userData.offenseState;
+      if (offense) {
+        onCounterattackChange(offense, damage);
+        if (followingPack && offense.progress !== null) {
+          const lastPercent = Math.round(travel * 100);
+          travel = travelGoal = offense.progress;
+          currentModel.userData.scoutRoute.setPosition(travel);
+          if (Math.round(travel * 100) !== lastPercent) onTravelChange(travel);
+          if (travel >= 1 || damage.health === 0 || offense.health === 0) followingPack = false;
+        }
+      }
+      const kills = currentModel?.userData.creepsStopped;
+      if (damage && (damage.health !== displayedHealth || kills !== displayedKills)) {
+        displayedHealth = damage.health;
+        displayedKills = kills;
+        onDamageChange(damage, kills);
+      }
       const interaction=currentModel?.userData.interactionState;
       if(interaction && container.dataset.interaction!==interaction){
         container.dataset.interaction=interaction;
@@ -1042,7 +1110,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       reportError(error);
       return;
     }
-    if ((!paused && !reducedMotion.matches) || currentModel?.userData.needsInteractionFrame) requestFrame();
+    if (travel !== travelGoal || (!paused && !reducedMotion.matches) || currentModel?.userData.needsInteractionFrame) requestFrame();
   }
 
   function fitCamera(remeasure = false) {
@@ -1162,7 +1230,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     requestFrame();
   }
 
-  function setProject(id) {
+  function setProject(id, startingTravel = 0) {
     if (disposed || failed) return;
     const numericId = Number(id);
     if (!projectIds.has(numericId)) throw new RangeError(`Unknown gallery artifact: ${id}`);
@@ -1188,8 +1256,14 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       scene.add(model);
     }
     if (currentModel) currentModel.visible = false;
+    setFlythrough(false);
     currentModel = model;
+    followingPack = false;
     currentId = numericId;
+    displayedHealth = null;
+    travel = travelGoal = startingTravel;
+    model.userData.scoutRoute?.setPosition(travel);
+    if (model.userData.scoutRoute) onTravelChange(travel);
     zoom = 1;
     model.visible = true;
     model.userData.setTheme?.(currentTheme);
@@ -1202,15 +1276,84 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   }
 
   function resetView() {
+    followingPack = false;
+    setFlythrough(false);
     zoom = 1;
+    if (currentModel?.userData.scoutRoute) {
+      travel = travelGoal = 0;
+      currentModel.userData.scoutRoute.setPosition(0);
+      onTravelChange(0);
+    }
     cancelManipulation();
     currentModel?.userData.manipulation?.reset();
     guidedCamera = currentModel?.userData.restartGuidedCamera === true;
     yaw = Number.isFinite(currentModel?.userData.initialYaw) ? currentModel.userData.initialYaw : INITIAL_YAW;
     elevation = Number.isFinite(currentModel?.userData.initialElevation) ? currentModel.userData.initialElevation : INITIAL_ELEVATION;
-    if (!currentModel?.userData.cameraCue || currentModel?.userData.restartGuidedCamera) elapsed = 0;
+    if (!currentModel?.userData.dcDamage && (!currentModel?.userData.cameraCue || currentModel?.userData.restartGuidedCamera)) elapsed = 0;
     lastInteraction = performance.now();
     fitCamera();
+    requestFrame();
+  }
+
+  function restartBattle() {
+    if (!currentModel?.userData.dcDamage) return;
+    currentModel.userData.counterattack?.reset();
+    elapsed = 0;
+    stopFrames();
+    resetView();
+  }
+
+  function launchGruntPack() {
+    const battle = currentModel?.userData;
+    return battle?.dcDamage?.health > 0 && battle.counterattack?.launch(elapsed);
+  }
+
+  function sendGruntPack() {
+    if (!launchGruntPack()) return false;
+    setFlythrough(false);
+    followingPack = true;
+    travel = travelGoal = 0;
+    currentModel.userData.scoutRoute.setPosition(0);
+    onTravelChange(0);
+    requestFrame();
+    return true;
+  }
+
+  function stepBattle() {
+    if (!paused || !currentModel?.userData.counterattack) return;
+    elapsed += 5;
+    requestFrame();
+  }
+
+  function setTravel(progress) {
+    const route = currentModel?.userData.scoutRoute;
+    if (!route || !Number.isFinite(progress)) return false;
+    followingPack = false;
+    setFlythrough(false);
+    const next = clamp(progress, 0, 1);
+    if (next === travelGoal) return false;
+    travelGoal = next;
+    if (reducedMotion.matches) {
+      travel = next;
+      route.setPosition(next);
+    }
+    onTravelChange(next);
+    lastInteraction = performance.now();
+    requestFrame();
+    return true;
+  }
+
+  function setFlythrough(enabled, { automatic = false } = {}) {
+    if (enabled && (!currentModel?.userData.scoutRoute?.flythroughPosition || !active || paused || reducedMotion.matches)) return;
+    if (Boolean(flythrough) === enabled) return;
+    if (enabled) {
+      followingPack = false;
+      const flight = launchGruntPack() ? currentModel.userData.counterattack.flight : null;
+      flythrough = { start: flight ? 0 : travel, startedAt: elapsed, flight, percent: -1, automatic };
+    } else {
+      flythrough = null;
+    }
+    onFlythroughChange(enabled);
     requestFrame();
   }
 
@@ -1236,6 +1379,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       resize();
       requestFrame();
     } else {
+      setFlythrough(false);
       cancelManipulation();
       stopFrames();
     }
@@ -1243,6 +1387,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
 
   function setPaused(value) {
     paused = Boolean(value);
+    if (paused) setFlythrough(false);
     stopFrames();
     requestFrame();
   }
@@ -1260,6 +1405,12 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     pickPointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
     camera.updateMatrixWorld();currentModel?.updateMatrixWorld(true);pickRay.setFromCamera(pickPointer,camera);
   }
+  function pointsAtEnemyBase(event) {
+    const targets = currentModel?.userData.enemyBaseTargets;
+    if (!targets || travel < .80) return false;
+    rayFromEvent(event);
+    return pickRay.intersectObjects(targets, true).length > 0;
+  }
   function cancelManipulation(){
     const pointerId=drag?.id;
     currentModel?.userData.manipulation?.release(elapsed,true);
@@ -1268,6 +1419,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   }
   canvas.addEventListener('pointerdown', event => {
     if (!active || drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (!flythrough?.automatic || event.pointerType !== 'touch') setFlythrough(false);
     const manipulation=currentModel?.userData.manipulation;
     if(manipulation){
       rayFromEvent(event);
@@ -1288,6 +1440,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       y: event.clientY,
       originX: event.clientX,
       originY: event.clientY,
+      baseTap: event.button === 0 && event.isPrimary && pointsAtEnemyBase(event),
       touch: event.pointerType === 'touch',
       captured: event.pointerType !== 'touch',
     };
@@ -1301,6 +1454,9 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   canvas.addEventListener('pointermove', event => {
     if (!drag){
       if(currentModel?.userData.manipulation){rayFromEvent(event);canvas.style.cursor=pickRay.intersectObject(currentModel.userData.manipulation.target,true).length?'grab':'move';}
+      else if (currentModel?.userData.enemyBaseTargets && event.pointerType !== 'touch') {
+        canvas.style.cursor = pointsAtEnemyBase(event) ? 'pointer' : 'grab';
+      }
       return;
     }
     if (drag.id !== event.pointerId) return;
@@ -1310,6 +1466,10 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       if(point)currentModel.userData.manipulation.move(currentModel.worldToLocal(point.add(drag.offset)),elapsed);
       requestFrame();return;
     }
+    if (drag.baseTap) {
+      if (Math.hypot(event.clientX - drag.originX, event.clientY - drag.originY) <= 6) return;
+      drag.baseTap = false;
+    }
     if (drag.touch && !drag.captured) {
       const dx = Math.abs(event.clientX - drag.originX);
       const dy = Math.abs(event.clientY - drag.originY);
@@ -1318,6 +1478,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
         return;
       }
       if (dx < 8) return;
+      setFlythrough(false);
       canvas.setPointerCapture(event.pointerId);
       drag.captured = true;
     }
@@ -1338,16 +1499,43 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
 
   function endDrag(event) {
     if (!drag || drag.id !== event.pointerId) return;
+    if (flythrough?.automatic && event.type === 'pointerup') setFlythrough(false);
+    const selectBase = drag.baseTap && event.type === 'pointerup' &&
+      Math.hypot(event.clientX - drag.originX, event.clientY - drag.originY) <= 6 && pointsAtEnemyBase(event);
     const wasBunny=drag.kind==='bunny';drag=null;
     if(wasBunny)currentModel?.userData.manipulation?.release(elapsed,paused||reducedMotion.matches||event.type!=='pointerup');
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     canvas.style.cursor='grab';lastInteraction = performance.now();requestFrame();
+    if (selectBase) {
+      canvas.style.cursor = 'pointer';
+      onEnemyBaseSelect();
+    }
   }
   canvas.addEventListener('pointerup', endDrag, { signal: events.signal });
   canvas.addEventListener('pointercancel', endDrag, { signal: events.signal });
   canvas.addEventListener('lostpointercapture', endDrag, { signal: events.signal });
+  function scoutWheel(event) {
+    if (!active || event.ctrlKey || event.metaKey || !event.cancelable) return;
+    // Page scrolling can carry on across the canvas as the introductory tour starts.
+    if (flythrough?.automatic && Math.abs(event.deltaY) >= Math.abs(event.deltaX)) return;
+    const axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? container.clientHeight : 1;
+    // Once at either base the next outward scroll can continue down/up the page.
+    const scrollPixels = currentModel?.userData.scoutRoute?.scrollPixels;
+    if (scrollPixels > 0 && setTravel(travelGoal + axis * unit / scrollPixels)) event.preventDefault();
+  }
   canvas.addEventListener('keydown', event => {
     if (!active) return;
+    if (currentModel?.userData.enemyBaseTargets && travelGoal >= .875 && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      if (!event.repeat) onEnemyBaseSelect();
+      return;
+    }
+    if (currentModel?.userData.scoutRoute && ['PageDown', 'PageUp', 'End'].includes(event.key)) {
+      event.preventDefault();
+      setTravel(event.key === 'End' ? 1 : travelGoal + (event.key === 'PageDown' ? .2 : -.2));
+      return;
+    }
     const manipulation=currentModel?.userData.manipulation;
     if(manipulation && (event.key===' '||event.key==='Enter')){
       event.preventDefault();if(event.repeat)return;
@@ -1362,7 +1550,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       manipulation.move(point,elapsed);requestFrame();return;
     }
     const step = event.shiftKey ? 0.045 : 0.13;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) { guidedCamera = false; currentModel?.userData.interact?.(elapsed); }
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) { setFlythrough(false); guidedCamera = false; currentModel?.userData.interact?.(elapsed); }
     if (event.key === 'ArrowLeft') yaw += step;
     else if (event.key === 'ArrowRight') yaw -= step;
     else if (event.key === 'ArrowUp') elevation = clamp(elevation + step, 0.21, 1.03);
@@ -1385,6 +1573,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   }, { signal: events.signal });
   window.addEventListener('blur',()=>{cancelManipulation();requestFrame();},{signal:events.signal});
   reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) setFlythrough(false);
     stopFrames();
     requestFrame();
   }, { signal: events.signal });
@@ -1434,12 +1623,13 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
 
   try {
     setTheme(theme);
-    setProject(initialProject);
+    setProject(initialProject, initialTravel);
+    if (currentModel.userData.scoutRoute) canvas.addEventListener('wheel', scoutWheel, { passive: false, signal: events.signal });
     resize();
   } catch (error) {
     if (!failed) reportError(error);
     dispose();
     throw error;
   }
-  return { setProject, setActive, setPaused, setTheme, setStoryStep, resetView, zoomBy, dispose };
+  return { setProject, setActive, setPaused, setTheme, setStoryStep, setTravel, setFlythrough, resetView, restartBattle, sendGruntPack, stepBattle, zoomBy, dispose };
 }

@@ -1,5 +1,56 @@
 [
   {
+    "number": 84,
+    "title": "Serverpocalypse",
+    "event": "AI Voice Hackathon",
+    "dateLabel": "28 Nov 2026",
+    "startDate": "2026-11-28",
+    "duration": 1,
+    "durationUnit": "Day",
+    "solution": "A voice-controlled tower defense game where players defend a data center, build and reposition towers, and launch counterattacks.",
+    "client": null,
+    "country": "Singapore",
+    "location": "JTC LaunchPad",
+    "award": null,
+    "tags": [
+      "Agentic AI (Voice)",
+      "Game"
+    ],
+    "categories": [
+      "AI & Data",
+      "Creative & Play"
+    ],
+    "themeCategories": [
+      {
+        "theme": "Agentic AI (Voice)",
+        "category": "AI & Data"
+      },
+      {
+        "theme": "Game",
+        "category": "Creative & Play"
+      }
+    ],
+    "organizers": [
+      "SGInnovate",
+      "JTC",
+      "Pathwise Academy"
+    ],
+    "members": [
+      "Hao Ming",
+      "Sayyid",
+      "Jeraldine"
+    ],
+    "githubUrl": "https://github.com/sayyidkhan/serverpocalypse",
+    "projectUrl": null,
+    "eventUrl": "https://luma.com/cheeg4s2",
+    "socialLinks": {
+      "linkedin": [],
+      "instagram": [],
+      "facebook": []
+    },
+    "prize": null
+  },
+  {
     "number": 83,
     "title": "OPC Relate",
     "event": "QwenWork × Hashmeta AI One-Person Company Hackathon",

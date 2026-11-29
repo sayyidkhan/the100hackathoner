@@ -21,6 +21,128 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   let requested = 'artwork';
   let paused = reduced.matches;
   let failed = false;
+  const travelRange = exhibit.querySelector('[data-travel-range]');
+  const flythrough = exhibit.querySelector('[data-flythrough]');
+  const travelStops = [...exhibit.querySelectorAll('[data-travel-stop]')];
+  const query = new URLSearchParams(location.search);
+  const startingStop = travelStops.find(stop => stop.dataset.stopId === query.get('stop'));
+  let introPending = Boolean(flythrough && !startingStop && query.get('view') !== 'artwork');
+  let introObserver;
+  const baseJump = stage.querySelector('[data-base-jump]');
+  const locationLabel = stage.querySelector('[data-travel-location]');
+  const integrity = stage.querySelector('[data-dc-integrity]');
+  const meter = integrity?.querySelector('[data-dc-meter]');
+  const reading = integrity?.querySelector('[data-dc-reading]');
+  const enemyIntegrity = integrity?.querySelector('[data-enemy-integrity]');
+  const enemyReading = enemyIntegrity?.querySelector('[data-enemy-reading]');
+  const enemyMeter = enemyIntegrity?.querySelector('[data-enemy-meter]');
+  const condition = integrity?.querySelector('[data-dc-condition]');
+  const stopped = integrity?.querySelector('[data-creeps-stopped]');
+  const restartBattle = integrity?.querySelector('[data-restart-battle]');
+  const counterPanel = stage.querySelector('[data-counter-panel]');
+  const counterToggle = stage.querySelector('[data-counter-toggle]');
+  const counterClose = stage.querySelector('[data-counter-close]');
+  const deployPack = stage.querySelector('[data-deploy-pack]');
+  const attackEnergy = stage.querySelector('[data-attack-energy]');
+  const enemyHP = stage.querySelector('[data-enemy-hp]');
+  const attackHint = stage.querySelector('[data-attack-hint]');
+  const packStatus = stage.querySelector('[data-pack-status]');
+  const stepBattle = controls.querySelector('[data-step-battle]');
+  let battleEnded = false;
+  let previousAttackReadout = '';
+  function selectEnemyBase() {
+    scene?.setFlythrough(false);
+    counterPanel.hidden = false;
+    counterToggle.setAttribute('aria-expanded', 'true');
+    (deployPack.disabled ? counterClose : deployPack).focus({ preventScroll: true });
+  }
+  function closeCounterattack() {
+    counterPanel.hidden = true;
+    counterToggle.setAttribute('aria-expanded', 'false');
+    counterToggle.focus({ preventScroll: true });
+  }
+  counterToggle?.addEventListener('click', selectEnemyBase);
+  counterClose?.addEventListener('click', closeCounterattack);
+  counterPanel?.addEventListener('keydown', event => { if (event.key === 'Escape') closeCounterattack(); });
+  deployPack?.addEventListener('click', () => { if (scene?.sendGruntPack()) closeCounterattack(); });
+  stepBattle?.addEventListener('click', () => scene?.stepBattle());
+
+  function showCoreHealth(readout, bar, health, maxHealth) {
+    const value = health + '/' + maxHealth;
+    if (readout.textContent === value) return;
+    readout.textContent = value;
+    bar.setAttribute('aria-valuenow', String(health));
+    bar.setAttribute('aria-valuemax', String(maxHealth));
+    bar.setAttribute('aria-valuetext', health + ' of ' + maxHealth + ' hit points');
+    bar.firstElementChild.style.transform = 'scaleX(' + health / maxHealth + ')';
+  }
+
+  function showCounterattack(offense, home) {
+    const readout = [offense.health, home.health, offense.energy, Math.ceil(offense.cooldown), offense.sent, offense.inFlight, paused].join('/');
+    if (readout === previousAttackReadout) return;
+    previousAttackReadout = readout;
+    const won = offense.health === 0 && home.health > 0;
+    battleEnded = won || home.health === 0;
+    enemyIntegrity.hidden = offense.sent === 0;
+    showCoreHealth(enemyReading, enemyMeter, offense.health, offense.maxHealth);
+    enemyHP.textContent = offense.health + '/' + offense.maxHealth;
+    attackEnergy.textContent = offense.energy + ' energy available';
+    deployPack.disabled = battleEnded || !offense.canLaunch;
+    attackHint.textContent = won ? 'Enemy core offline. You win.' : !home.health ? 'Home DC offline. Restart to deploy.'
+      : offense.cooldown > 0 ? 'Ready in ' + Math.ceil(offense.cooldown) + ' s'
+      : offense.energy < 25 ? 'Recharging to 25 energy…' : 'Deploy from home and follow the pack.';
+    restartBattle.hidden = !battleEnded;
+    stepBattle.hidden = !paused || battleEnded;
+    const hits = offense.maxHealth - offense.health;
+    const message = won ? 'Victory · Enemy core offline' : !home.health ? 'Defeat · Home DC offline'
+      : offense.inFlight ? offense.inFlight + (offense.inFlight === 1 ? ' grunt' : ' grunts') + ' en route'
+      : hits ? hits + (hits === 1 ? ' core hit' : ' core hits') : '';
+    if (packStatus.textContent !== message) packStatus.textContent = message;
+    packStatus.hidden = !message;
+  }
+  function showDamage({ health, maxHealth }, kills) {
+    if (!integrity) return;
+    const fraction = health / maxHealth;
+    const label = health === 0 ? 'Offline' : fraction <= .25 ? 'Critical' : health < maxHealth ? 'Damaged' : 'Online';
+    integrity.hidden = false;
+    integrity.dataset.condition = label.toLowerCase();
+    showCoreHealth(reading, meter, health, maxHealth);
+    if (condition.textContent !== label) condition.textContent = label;
+    stopped.textContent = kills + ' stopped';
+  }
+  restartBattle?.addEventListener('click', () => {
+    scene?.restartBattle();
+    updateZoomButtons();
+    stage.querySelector('canvas').focus({ preventScroll: true });
+  });
+  function showTravel(progress) {
+    if (!travelRange) return;
+    const percent = Math.round(progress * 100);
+    const sector = Math.round(progress * (travelStops.length - 1));
+    const location = travelStops[sector].textContent;
+    travelRange.value = String(percent);
+    travelRange.style.setProperty('--traveled', percent + '%');
+    travelRange.setAttribute('aria-valuetext', location + ', ' + percent + '%');
+    locationLabel.textContent = location;
+    locationLabel.closest('[data-scout-location]').dataset.sector = String(sector);
+    const jumpLabel = percent === 100 ? 'Return to server racks' : 'Scout enemy base';
+    if (baseJump.textContent !== jumpLabel) baseJump.textContent = jumpLabel;
+    for (const stop of travelStops) {
+      if (percent === Number(stop.dataset.travelStop) * 100) stop.setAttribute('aria-current', 'location');
+      else stop.removeAttribute('aria-current');
+    }
+  }
+  travelRange?.addEventListener('input', () => scene?.setTravel(travelRange.valueAsNumber / 100));
+  baseJump?.addEventListener('click', () => scene?.setTravel(travelRange.valueAsNumber === 100 ? 0 : 1));
+  for (const stop of travelStops) {
+    stop.addEventListener('click', () => scene?.setTravel(Number(stop.dataset.travelStop)));
+  }
+  function showFlythrough(playing) {
+    if (!flythrough) return;
+    flythrough.textContent = playing ? 'Stop flythrough' : 'Play flythrough';
+    flythrough.setAttribute('aria-pressed', String(playing));
+  }
+  flythrough?.addEventListener('click', () => scene?.setFlythrough(flythrough.getAttribute('aria-pressed') !== 'true'));
   const labelsToggle = exhibit.querySelector('[data-toggle-labels]');
   const labelSurfaces = [...exhibit.querySelectorAll(exhibit.dataset.number === '75' ? '.division-labels' : '.division-labels, .division-key')];
   let labelsVisible = labelsToggle?.getAttribute('aria-expanded') !== 'false';
@@ -103,6 +225,8 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   }
   function pauseLabel() {
     pause.disabled = reduced.matches;
+    if (flythrough) flythrough.disabled = paused || reduced.matches;
+    if (stepBattle) stepBattle.hidden = !paused || battleEnded;
     pause.textContent = reduced.matches ? 'Reduced motion on' : paused ? 'Resume motion' : 'Pause motion';
     pause.setAttribute('aria-pressed', String(paused));
     scene?.setPaused(paused);
@@ -126,8 +250,14 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
     if (focused) modes[0].focus();
   }
   modes.forEach(button => button.addEventListener('click', async () => {
+    introObserver?.disconnect();
+    introObserver = undefined;
     requested = button.dataset.mode;
-    if (requested === 'artwork') { display('artwork'); return; }
+    if (requested === 'artwork') {
+      introPending = false;
+      display('artwork');
+      return;
+    }
     if (failed) { fallback(); return; }
     if (!scene) {
       status.textContent = 'Opening the 3D exhibit…';
@@ -138,7 +268,9 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
           return renderer.createGalleryScene({
           canvas: stage.querySelector('canvas'), container: stage, theme: theme(),
           initialProject: Number(exhibit.dataset.number), projectIds: new Set([Number(exhibit.dataset.number)]),
-          artifactFactory: artifact.createArtifact, onError: fallback, onStoryChange: showStory, onAnnotations: placeDivisions,
+          initialTravel: Number(startingStop?.dataset.travelStop ?? 0),
+          onEnemyBaseSelect: selectEnemyBase, onCounterattackChange: showCounterattack,
+          artifactFactory: artifact.createArtifact, onError: fallback, onStoryChange: showStory, onAnnotations: placeDivisions, onTravelChange: showTravel, onFlythroughChange: showFlythrough, onDamageChange: showDamage,
         });
         });
         scene = await loading;
@@ -150,6 +282,10 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
       finally { button.removeAttribute('aria-busy'); }
     }
     display(requested);
+    if (introPending && requested === '3d') {
+      introPending = false;
+      if (!reduced.matches) scene.setFlythrough(true, { automatic: true });
+    }
   }));
   const zoomButtons = [...exhibit.querySelectorAll('[data-zoom]')];
   function updateZoomButtons(zoom = 1) {
@@ -185,4 +321,16 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   window.addEventListener('pageshow', () => scene?.setActive(requested === '3d'));
   applyTheme();
   pauseLabel();
+  if (flythrough && query.get('view') !== 'artwork') {
+    const explore = modes.find(button => button.dataset.mode === '3d');
+    if (query.get('view') === '3d') {
+      explore.click();
+    } else {
+      // Start the trip when the visitor can see the board below the project introduction.
+      introObserver = new IntersectionObserver(entries => {
+        if (introObserver && entries.some(entry => entry.intersectionRatio >= .25)) explore.click();
+      }, { threshold: .25 });
+      introObserver.observe(artwork);
+    }
+  }
 }

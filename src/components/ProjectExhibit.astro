@@ -9,6 +9,8 @@ const { number, title, art, projectUrl: catalogProjectUrl } = Astro.props;
 // Expanded promotional treatments are reserved for deployed projects.
 const projectUrl = catalogProjectUrl ?? (number === 63 ? 'https://v0-data-center-tycoon.vercel.app/' : null);
 const isScaleup = [36, 37, 38].includes(number);
+const isBattlefield = number === 84;
+const battlefieldStops = ['Server racks', 'Cooling yard', 'Front line', 'Relay crossing', 'Enemy base'];
 const hasLabels = [74, 75, 76].includes(number);
 async function variants(src: ProjectArt['light']) {
   const images = await Promise.all([480, 800, 1200, 1536].map(width => getImage({ src, width, format: 'webp', quality: 80 })));
@@ -53,7 +55,8 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
 {number === 42 && <link rel="stylesheet" href="/landing/astrodegen.css" />}
 {number === 46 && <link rel="stylesheet" href="/landing/hedera-agents.css" />}
 {number === 20 && <link rel="stylesheet" href="/landing/co2unter.css" />}
-<section class="project-exhibit" id={isScaleup ? 'scaleup-evolution' : undefined} data-scaleup={isScaleup || undefined} data-project-exhibit data-number={number} data-model={art.model} aria-label={`${title} concept exhibit`}>
+{isBattlefield && <link rel="stylesheet" href="/landing/serverpocalypse.css" />}
+<section class="project-exhibit" id={isScaleup ? 'scaleup-evolution' : 'project-exhibit'} data-scaleup={isScaleup || undefined} data-project-exhibit data-number={number} data-model={art.model} aria-label={`${title} concept exhibit`}>
   {isScaleup && <ScaleupJourney number={number} />}
   {number === 63 && <header class="tycoon-intro">
     <div><p class="tycoon-eyebrow"><span></span> DATA CENTER TYCOON · WEB + MOBILE · 063</p>
@@ -86,7 +89,7 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
     {projectUrl && <a class="atlas-launch" href={projectUrl} target="_blank" rel="noopener noreferrer">Explore the app <span aria-hidden="true">↗</span></a>}
   </header>}
   <div class="exhibit-toolbar">
-    <p>{isScaleup ? 'THE SAME IDEA, EXPANDING' : number === 41 ? 'PROMPT ALCHEMIST · THE INVITATION STUDIO' : number === 45 ? 'ASTERIX · THE VIBE CHECK CONSOLE' : number === 13 ? 'LIFE-WORTH · MAKE TIME VISIBLE' : number === 14 ? 'SMART FOOD BRIDGE · FIND YOUR FOOD' : number === 15 ? 'WEATHER GURU · FROM RAINFALL TO FORESIGHT' : number === 17 ? 'GOLD IGLOO · PRINCIPLES MEET PURPOSE' : number === 24 ? 'MYNEXTGYM · LOCATION INTELLIGENCE' : number === 63 ? 'INSIDE THE DATA CENTER EMPIRE' : number === 75 ? 'THE LIVING CULTURAL ATLAS' : number === 70 ? 'THE OPPORTUNITY ATLAS' : number === 72 ? 'EXPLORE THE THRESHOLD' : number === 69 ? 'INSIDE THE LITTLE SHOP' : 'THE PROJECT, REIMAGINED'}</p>
+    <p>{isBattlefield ? 'SERVERPOCALYPSE' : isScaleup ? 'THE SAME IDEA, EXPANDING' : number === 41 ? 'PROMPT ALCHEMIST · THE INVITATION STUDIO' : number === 45 ? 'ASTERIX · THE VIBE CHECK CONSOLE' : number === 13 ? 'LIFE-WORTH · MAKE TIME VISIBLE' : number === 14 ? 'SMART FOOD BRIDGE · FIND YOUR FOOD' : number === 15 ? 'WEATHER GURU · FROM RAINFALL TO FORESIGHT' : number === 17 ? 'GOLD IGLOO · PRINCIPLES MEET PURPOSE' : number === 24 ? 'MYNEXTGYM · LOCATION INTELLIGENCE' : number === 63 ? 'INSIDE THE DATA CENTER EMPIRE' : number === 75 ? 'THE LIVING CULTURAL ATLAS' : number === 70 ? 'THE OPPORTUNITY ATLAS' : number === 72 ? 'EXPLORE THE THRESHOLD' : number === 69 ? 'INSIDE THE LITTLE SHOP' : 'THE PROJECT, REIMAGINED'}</p>
     <div class="exhibit-actions">
       {number === 72 && projectUrl && <a class="cosmic-launch cosmic-toolbar-launch" href={projectUrl} target="_blank" rel="noopener noreferrer" aria-label="Open Alien Homecoming app (opens in a new tab)">Open app <span aria-hidden="true">↗</span></a>}
       {hasLabels && <button type="button" data-toggle-labels aria-expanded={number === 75 ? 'false' : 'true'}>{number === 75 ? 'Show labels' : 'Hide labels'}</button>}
@@ -112,7 +115,28 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
     </div>
 
     <div class="exhibit-scene" data-scene hidden>
-      <canvas tabindex="0" aria-label={number === 49 ? 'Interactive bunny meadow. Drag the bunny to pick it up; release to drop. Space picks up or releases; arrow keys move it while held. Drag the garden to rotate. Home resets.' : `Interactive 3D concept for ${title}. Drag or use arrow keys to rotate.`}></canvas>
+      <canvas tabindex="0" aria-label={isBattlefield ? 'Serverpocalypse battlefield. Scroll or use Page Down and Page Up to scout. Drag or use arrow keys to orbit. Home returns to the server racks. End goes to the enemy base. There, click the fortress or press Enter or Space to open counterattack controls.' : number === 49 ? 'Interactive bunny meadow. Drag the bunny to pick it up; release to drop. Space picks up or releases; arrow keys move it while held. Drag the garden to rotate. Home resets.' : `Interactive 3D concept for ${title}. Drag or use arrow keys to rotate.`}></canvas>
+      {isBattlefield && <div class="scout-location" data-scout-location><i aria-hidden="true"></i><div><span data-travel-location>Server racks</span><small data-pack-status role="status" hidden></small></div></div>}
+      {isBattlefield && <button type="button" class="scout-base-jump" data-base-jump>Scout enemy base</button>}
+      {isBattlefield && <div class="attack-station">
+        <button type="button" class="counter-toggle" data-counter-toggle aria-expanded="false" aria-controls="enemy-command">Counterattack</button>
+        <section id="enemy-command" class="counter-panel" data-counter-panel aria-label="Counterattack" hidden>
+          <header><strong>Enemy core <span data-enemy-hp>20/20</span></strong><button type="button" data-counter-close aria-label="Close counterattack controls">×</button></header>
+          <div class="counter-resources"><span>Grunts ×6</span><span data-attack-energy></span></div>
+          <button type="button" class="deploy-pack" data-deploy-pack>Send Grunt Pack <small>25 energy</small></button>
+          <p data-attack-hint></p>
+        </section>
+      </div>}
+      {isBattlefield && <div class="dc-integrity" data-dc-integrity hidden>
+        <div class="dc-integrity-heading"><span>Home DC</span><strong data-dc-reading></strong></div>
+        <div class="dc-health-meter" data-dc-meter role="meter" aria-label="Home data center integrity" aria-valuemin="0"><i></i></div>
+        <div class="dc-combat"><span class="dc-condition" data-dc-condition role="status"></span><span data-creeps-stopped></span></div>
+        <div class="enemy-integrity" data-enemy-integrity hidden>
+          <div class="dc-integrity-heading"><span>Enemy core</span><strong data-enemy-reading></strong></div>
+          <div class="dc-health-meter" data-enemy-meter role="meter" aria-label="Enemy core integrity" aria-valuemin="0"><i></i></div>
+        </div>
+        <button type="button" data-restart-battle hidden>Restart battle</button>
+      </div>}
       {number === 49 && <p class="bunny-interaction-hint" data-manipulation-status aria-live="polite">Pick up the bunny. Let it go. Let it rest.</p>}
       {number === 67 && <div class="scene-speech" data-scene-speech hidden aria-live="off">
         <strong data-speech-speaker></strong><p data-speech-text></p>
@@ -154,9 +178,23 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
       <span><b>02</b> Make the invitation</span><span aria-hidden="true">→</span>
       <span><b>03</b> Bring people together</span>
     </div>}
+    {isBattlefield && <div class="scout-route" data-walkthrough hidden>
+      <div class="scout-route-heading">
+        <label for="serverpocalypse-route">Scout route</label>
+        <button type="button" data-flythrough aria-pressed="false">Play flythrough</button>
+      </div>
+      <div class="scout-navigation">
+        <input id="serverpocalypse-route" data-travel-range type="range" min="0" max="100" step="1" value="0" aria-valuetext="Server racks, 0%" />
+        <div class="scout-stops" role="group" aria-label="Battlefield destinations">
+          {battlefieldStops.map((name, index) =>
+            <button type="button" data-stop-id={name.toLowerCase().replaceAll(' ', '-')} data-travel-stop={index / (battlefieldStops.length - 1)} aria-current={index === 0 ? 'location' : undefined}>{name}</button>)}
+        </div>
+      </div>
+    </div>}
     <div class="exhibit-controls" data-controls hidden>
-      <span>{number === 49 ? 'Drag bunny to lift · Release to drop · Space + arrows also work' : 'Drag to rotate · Arrow keys to turn'}</span>
-      {[1, 2, 9, 13, 14, 15, 17, 18, 20, 21, 22, 23, 24, 25, 29, 35, 81].includes(number) && <><button type="button" data-zoom="0.8" aria-label="Zoom out" disabled>−</button><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button></>}
+      <span>{isBattlefield ? 'Scroll to scout · Drag to orbit · Select the enemy base to counterattack' : number === 49 ? 'Drag bunny to lift · Release to drop · Space + arrows also work' : 'Drag to rotate · Arrow keys to turn'}</span>
+      {isBattlefield && <button type="button" data-step-battle hidden>Advance battle 5 s</button>}
+      {[1, 2, 9, 13, 14, 15, 17, 18, 20, 21, 22, 23, 24, 25, 29, 35, 81, 84].includes(number) && <><button type="button" data-zoom="0.8" aria-label="Zoom out" disabled>−</button><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button></>}
       <button type="button" data-reset>{number === 49 ? 'Reset meadow' : number === 29 ? 'Replay route' : 'Reset view'}</button>
       {number === 83 && <button type="button" data-replay>Replay animation</button>}
       <button type="button" data-pause aria-pressed="false">Pause motion</button>
@@ -433,7 +471,7 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
   .project-exhibit[data-number='66'] .exhibit-scene { aspect-ratio: 5 / 4; background: radial-gradient(ellipse at 45% 32%, #fffaf1 0%, #eee6d9 65%, #e2d8c8 100%); }
   :global([data-theme='dark']) .project-exhibit[data-number='66'] .exhibit-scene { background: radial-gradient(ellipse at 45% 36%, #283139 0%, #172128 58%, #0e151b 100%); }
   @media (max-width: 640px) { .project-exhibit[data-number='66'] .exhibit-scene { aspect-ratio: 1; } }
-  .project-exhibit[data-number='45'] .exhibit-scene { aspect-ratio: 3 / 2; }
+  .project-exhibit:is([data-number='45'], [data-number='84']) .exhibit-scene { aspect-ratio: 3 / 2; }
   .project-exhibit { margin-top: 48px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   .exhibit-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
   .exhibit-toolbar p { margin: 0; font: 10px/1.5 var(--mono); letter-spacing: .08em; color: var(--muted); }

@@ -36,6 +36,8 @@ import p34Light from '../../public/landing/assets/projects/034-lrnmate-studio-v2
 import fitstakeLight from '../../public/landing/assets/projects/082-fitstake-light-v1.png';
 import opcLight from '../../public/landing/assets/projects/083-opc-relate-light-v3.png';
 import opcDark from '../../public/landing/assets/projects/083-opc-relate-dark-v3.png';
+import serverpocalypseLight from '../../public/landing/assets/projects/084-serverpocalypse-light-v2.webp';
+import serverpocalypseDark from '../../public/landing/assets/projects/084-serverpocalypse-dark-v2.webp';
 import p34Dark from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import p35Light from '../../public/landing/assets/projects/035-anginombak-light-v1.png';
 import p35Dark from '../../public/landing/assets/projects/035-anginombak-dark-v1.png';
@@ -137,6 +139,13 @@ export interface ProjectArt {
 }
 
 export const projectArt: Record<number, ProjectArt> = {
+  84: {
+    light: serverpocalypseLight,
+    dark: serverpocalypseDark,
+    alt: 'A cyan waveform links a microphone to a blue turret defending the server racks. Orange drones emerge from a furnace-lit stronghold across a fog-covered lane.',
+    caption: '“Move tower 1 right.” A voice command repositions the mobile tower to intercept the next wave.',
+    model: '/landing/artifacts/serverpocalypse.js',
+  },
   83: { light: opcLight, dark: opcDark, alt: 'Three floating glass interfaces connect a new enquiry from Riley Tan to a relationship map and an unsent QwenWork follow-up draft.', caption: 'From a new enquiry to a thoughtful follow-up. Keep the person, the context and the next step connected.', model: '/landing/artifacts/opc-relate.js?v=3' },
   22: {light:shoeArt,dark:shoeArt,alt:"Shoe Obituaries: MoMo, ZuZu and BuBu, three beloved pairs in lined walnut coffins with embroidered memorial inscriptions inside their open lids.",caption:"Every step, remembered. MoMo, ZuZu and BuBu — three beloved pairs, three tributes. A farewell for the shoes, a place to keep their stories.",model:"/landing/artifacts/shoeobituaries.js"},
   30: {light:punisherArt,dark:punisherArt,alt:"The Punisher: a sculptural Angel and gentle Devil review a shared task contract, with rock-paper-scissors tokens, groceries and household task props.",caption:"A little accountability, together. Choose your roles, agree on tasks and consequences, then ask your partner to approve what you complete.",model:"/landing/artifacts/punisher.js"},
