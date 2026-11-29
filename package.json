@@ -12,7 +12,7 @@
     "predev": "npm run sync:hackathons",
     "prebuild": "npm run sync:hackathons",
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro check && astro build && node scripts/check-public-contact.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

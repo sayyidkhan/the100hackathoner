@@ -66,10 +66,8 @@ data/                Workbook source and generated SQLite analysis database
 
 ## Audience and discovery
 
-- `/waitlist/` prepares an email signup request to `[email removed]`.
-  Visitors must send the draft; the site does not store email addresses. Keep
-  the list manually until a mailing-list service or form backend is connected.
-- `/workshops/` describes the practical AI prototyping offer and prepares an inquiry.
+- `/waitlist/` uses a Kit signup form for book updates.
+- `/workshops/` and `/about/#contact` direct inquiries to Sayyid’s public LinkedIn profile.
 - `/case-studies/` links to evidence-backed studies for projects 79–81. Editorial
   questions and proposed validation are distinguished from recorded outcomes.
 - `src/components/SeoHead.astro` supplies canonical and social metadata.

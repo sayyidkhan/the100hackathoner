@@ -1,5 +1,6 @@
 ---
 import PageShell from "../components/PageShell.astro";
+import { contactProfile } from "../lib/contact";
 const outcomes = [
   ["Choose a useful problem", "Define the user, the task, and the evidence that would make a prototype worth taking further."],
   ["Build a working prototype", "Turn a focused idea into an AI-assisted workflow or agent demo, with a clear human checkpoint."],
@@ -14,8 +15,8 @@ const outcomes = [
       <p class="meta">Learn through building</p>
       <h1>From AI idea<br />to a working prototype.</h1>
       <p class="lede">A hands-on workshop for teams who want to test a useful AI workflow, ship a small demo, and understand what to improve next.</p>
-      <a class="button primary" href="mailto:[email removed]?subject=AI%20prototyping%20workshop%20inquiry&amp;body=Hi%20Sayyid%2C%0A%0AI%27m%20planning%20a%20workshop.%0A%0AAudience%3A%0ATeam%20size%3A%0AProblem%20or%20goal%3A%0ATechnical%20experience%3A%0APreferred%20date%20and%20format%3A%0A">Discuss a workshop <span aria-hidden="true">↗</span></a>
-      <p class="email-note">Email <a href="mailto:[email removed]">[email removed]</a> with your audience, goal, and preferred format.</p>
+      <a class="button primary" href={contactProfile} rel="me">Discuss a workshop on LinkedIn <span aria-hidden="true">↗</span></a>
+      <p class="workshop-note">Include your audience, goal, and preferred format in your message.</p>
     </div>
   </section>
   <section class="section workshop-details" aria-labelledby="audience-heading">
@@ -42,7 +43,7 @@ const outcomes = [
   h1 { margin: 18px 0; }
   h2 { font-size: clamp(2rem, 3.6vw, 3.6rem); margin: 18px 0; }
   .lede { max-width: 60ch; font-size: 1.2rem; line-height: 1.75; color: var(--muted); margin: 28px 0; }
-  .email-note { font-size: .85rem; color: var(--muted); margin-top: 20px; overflow-wrap: anywhere; }
+  .workshop-note { font-size: .85rem; color: var(--muted); margin-top: 20px; overflow-wrap: anywhere; }
   a:not(.button) { text-decoration: underline; text-underline-offset: 4px; }
   .workshop-details { border-block: 1px solid var(--line); background: var(--soft); }
   .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 7vw, 100px); }
