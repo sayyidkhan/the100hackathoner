@@ -1,0 +1,1112 @@
+---
+import PageShell from "../components/PageShell.astro";
+import { getYear } from "../lib/format";
+import { getHackathons } from "../lib/hackathons";
+
+const hackathons = getHackathons();
+const completed = hackathons[0]?.number ?? 0;
+const total = 100;
+const remaining = total - completed;
+const featured = hackathons[0];
+const years = [...new Set(hackathons.map((item) => getYear(item.startDate, item.dateLabel)).filter((year): year is number => year !== null))]
+  .sort((a, b) => b - a)
+  .map((year) => ({
+    value: year,
+    count: hackathons.filter((item) => getYear(item.startDate, item.dateLabel) === year).length,
+  }));
+
+function toIsoDate(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function formatCalendarDate(isoDate: string) {
+  return new Intl.DateTimeFormat("en-SG", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+const quarterNames = ["Jan – Mar", "Apr – Jun", "Jul – Sep", "Oct – Dec"];
+
+function calendarQuartersForYear(year: number) {
+  const eventsByDate = new Map<string, typeof hackathons>();
+
+  for (const event of hackathons) {
+    if (getYear(event.startDate, event.dateLabel) !== year || !event.startDate) continue;
+    const events = eventsByDate.get(event.startDate) ?? [];
+    events.push(event);
+    eventsByDate.set(event.startDate, events);
+  }
+
+  return quarterNames.map((label, quarter) => {
+    const firstMonth = quarter * 3;
+    const start = new Date(Date.UTC(year, firstMonth, 1));
+    start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+    const end = new Date(Date.UTC(year, firstMonth + 3, 0));
+    end.setUTCDate(end.getUTCDate() + (6 - end.getUTCDay()));
+    const cells = [];
+
+    for (let date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+      const isoDate = toIsoDate(date);
+      cells.push({
+        isoDate,
+        isInQuarter:
+          date.getUTCFullYear() === year &&
+          date.getUTCMonth() >= firstMonth &&
+          date.getUTCMonth() < firstMonth + 3,
+        events: eventsByDate.get(isoDate) ?? [],
+      });
+    }
+
+    return { label, cells, weeks: cells.length / 7 };
+  });
+}
+
+const calendarYears = years.map(({ value, count }) => ({
+  year: value,
+  count,
+  quarters: calendarQuartersForYear(value),
+}));
+
+const checkpoints = Array.from({ length: total }, (_, index) => {
+  const number = index + 1;
+  const known = hackathons.find((item) => item.number === number);
+  return {
+    number,
+    title: known?.title ?? "",
+    event: known?.event ?? "",
+    dateLabel: known?.dateLabel ?? "",
+    solution: known?.solution ?? "",
+    tags: known?.tags.slice(0, 2) ?? [],
+    award: known?.award ?? "",
+    year: known ? getYear(known.startDate, known.dateLabel) : null,
+    status:
+      number === completed
+          ? "current"
+        : known?.award
+          ? "award"
+          : number < completed
+            ? "complete"
+          : "future",
+  };
+});
+
+---
+
+<PageShell
+  title="The 100 Hackathoner"
+  description="A public record of Sayyid Khan's journey to complete 100 hackathons by building, shipping, failing, winning, and learning in public."
+>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">An ongoing experiment <span> / Since 2016</span></p>
+        <h1>One hundred<br />hackathons.<br /><em>What do they<br />turn you into?</em></h1>
+        <p class="mission">
+          I’m a software engineer in Singapore, learning to become a founder
+          through the things I build, the people I meet, and the mistakes I make.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#journey">Explore the journey <span aria-hidden="true">↓</span></a>
+          <a class="hero-story" href="/essays/">Read the field notes <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="hero-byline">A field journal by <a href="/about/">Sayyid Khan</a><br /><span>Engineer → builder → operator</span></p>
+      </div>
+      <div class="journal-artifacts" aria-label="Fragments from the journey">
+        <p class="archive-label">Collected along the way</p>
+        <a class="artifact-photo" href="/judging/mtc-chief-sheikh-hackathon-2026/">
+          <figure>
+            <img src="/images/judging/mtc-chief-sheikh-hackathon-2026-07.jpg" alt="Builders gathered around their laptops at the MTC Chief Sheikh Hackathon" width="2048" height="1536" fetchpriority="high" />
+            <figcaption><span>01 / In the room</span> MTC · March 2026 <span aria-hidden="true">↗</span></figcaption>
+          </figure>
+        </a>
+        <a class="artifact-note" href="/essays/why-i-keep-joining-hackathons/">
+          <span class="artifact-label">02 / From the notebook</span>
+          <blockquote>“In 48 hours, the idea has to become a thing.”</blockquote>
+          <span class="note-source">Why I Keep Joining Hackathons <span aria-hidden="true">↗</span></span>
+        </a>
+        {featured && <a class="artifact-record" href={`/hackathons/${featured.number}/`}>
+          <span class="artifact-label">03 / Latest project record</span>
+          <strong>{featured.title}</strong>
+          <span class="record-footer">Open the build <span aria-hidden="true">↗</span></span>
+        </a>}
+      </div>
+    </div>
+    <div class="hero-foot container"><span>Ideas tested. Things shipped. Lessons kept.</span><a href="#journey">The story so far <span aria-hidden="true">↓</span></a></div>
+  </section>
+
+  <section class="journey-map section" id="journey">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="serif">Journey Map</h2>
+        <p>
+          One hundred numbered attempts. Each checkpoint records what was built,
+          what broke, who showed up, and what became sharper after demo day.
+        </p>
+      </div>
+
+      <div class="map-panel" data-map-view="sequence">
+        <div class="map-legend">
+          <span><i class="complete"></i> Completed</span>
+          <span><i class="award"></i> Awarded</span>
+          <span><i class="current"></i> Current</span>
+          <span><i class="future"></i> Ahead</span>
+        </div>
+        <div class="map-summary">
+          <div class="map-summary-copy">
+            <span>Hackathons done</span>
+            <strong>{completed} / {total}</strong>
+            <span>{remaining} to go</span>
+          </div>
+          <div class="map-view-toggle" aria-label="Choose map view">
+            <button type="button" class="active" aria-pressed="true" data-map-view-button="sequence">Sequence</button>
+            <button type="button" aria-pressed="false" data-map-view-button="calendar">Calendar</button>
+          </div>
+        </div>
+        <div class="map-content">
+          <div class="map-display">
+            <div class="checkpoint-grid" aria-label="One hundred hackathon checkpoints" data-sequence-view>
+            {
+              checkpoints.map((checkpoint) => (
+                <a
+                  class={`checkpoint ${checkpoint.status}`}
+                  data-checkpoint-year={checkpoint.year ?? ""}
+                  href={
+                    checkpoint.title
+                      ? `/hackathons/${checkpoint.number}/`
+                      : "/hackathons/"
+                  }
+                  aria-label={
+                    checkpoint.title
+                      ? `Hackathon ${checkpoint.number}: ${checkpoint.title}. View details.`
+                      : `Hackathon ${checkpoint.number}`
+                  }
+                >
+                  {String(checkpoint.number).padStart(2, "0")}
+                  {
+                    checkpoint.title && (
+                      <span class="checkpoint-preview" role="tooltip">
+                        <span class="preview-kicker">
+                          #{String(checkpoint.number).padStart(3, "0")}
+                          {checkpoint.dateLabel && ` · ${checkpoint.dateLabel}`}
+                        </span>
+                        <strong>{checkpoint.title}</strong>
+                        <span class="preview-event">{checkpoint.event}</span>
+                        {checkpoint.solution && <span class="preview-solution">{checkpoint.solution}</span>}
+                        <span class="preview-footer">
+                          {checkpoint.tags.length > 0 && checkpoint.tags.join(" · ")}
+                          {checkpoint.award && <em>{checkpoint.award}</em>}
+                        </span>
+                      </span>
+                    )
+                  }
+                </a>
+              ))
+            }
+            </div>
+            <div class="calendar-views" data-calendar-view>
+              {
+                calendarYears.map(({ year, count, quarters }) => (
+                  <section class="calendar-year" data-calendar-year={year} aria-label={`${year} hackathon calendar`}>
+                    <header>
+                      <strong>{year}</strong>
+                      <span>{count} hackathons</span>
+                    </header>
+                    <div class="calendar-quarters">
+                      {
+                        quarters.map(({ label, cells, weeks }) => (
+                          <section class="calendar-quarter" aria-label={`${label} ${year}`}>
+                            <h3>{label}</h3>
+                            <div class="calendar-frame">
+                              <div class="calendar-weekdays" aria-hidden="true">
+                                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                              </div>
+                              <div class="calendar-grid" style={`--week-count: ${weeks}`}>
+                        {
+                          cells.map((cell, index) => {
+                            const hasAward = cell.events.some((event) => Boolean(event.award));
+                            const isCurrent = cell.events.some((event) => event.number === completed);
+                            const intensity = Math.min(cell.events.length, 3);
+                            const primary = cell.events[0];
+                            const calendarDate = formatCalendarDate(cell.isoDate);
+                            const weekdayIndex = index % 7;
+                            const weekIndex = Math.floor(index / 7);
+                            const previewVertical = weekdayIndex < 5 ? "preview-below" : "preview-above";
+                            const previewHorizontal = weekIndex < 3
+                              ? "preview-left"
+                              : weekIndex > weeks - 4
+                                ? "preview-right"
+                                : "preview-center";
+
+                            return cell.isInQuarter ? (
+                              <a
+                                class:list={[
+                                  "calendar-day",
+                                  cell.events.length > 0 && "has-event",
+                                  hasAward && "award",
+                                  isCurrent && "current",
+                                  `intensity-${intensity}`,
+                                  previewVertical,
+                                  previewHorizontal,
+                                ]}
+                                href={primary ? `/hackathons/${primary.number}/` : undefined}
+                                tabindex={primary ? undefined : 0}
+                                aria-label={
+                                  primary
+                                    ? `Hackathon ${primary.number}: ${primary.title}. View details.`
+                                    : `${calendarDate}. No hackathons recorded.`
+                                }
+                              >
+                                {cell.events.length > 1 && <span>{cell.events.length}</span>}
+                                <span class:list={["calendar-preview", !primary && "empty"]} role="tooltip">
+                                  {
+                                    primary ? (
+                                      <>
+                                      <span class="calendar-preview-kicker">
+                                        #{String(primary.number).padStart(3, "0")}
+                                        {primary.dateLabel && ` · ${primary.dateLabel}`}
+                                      </span>
+                                      <strong>{primary.title}</strong>
+                                      <span class="calendar-preview-event">{primary.event}</span>
+                                      <span class="calendar-preview-footer">
+                                        {primary.award || primary.tags.slice(0, 2).join(" · ")}
+                                        {cell.events.length > 1 && <em>+{cell.events.length - 1} more</em>}
+                                      </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span class="calendar-preview-kicker">{calendarDate}</span>
+                                        <strong>No hackathons</strong>
+                                        <span class="calendar-preview-event">No contribution recorded for this date.</span>
+                                      </>
+                                    )
+                                  }
+                                </span>
+                              </a>
+                            ) : <span class="calendar-day outside" aria-hidden="true"></span>;
+                          })
+                        }
+                              </div>
+                            </div>
+                          </section>
+                        ))
+                      }
+                    </div>
+                  </section>
+                ))
+              }
+            </div>
+          </div>
+          <div class="map-year-tabs" aria-label="Filter hackathons by year" data-year-tabs>
+            <span class="year-tabs-label">View</span>
+            <button type="button" class="active" aria-pressed="true" data-year-filter="all">
+              <span>All</span><b>{completed}</b>
+            </button>
+            {
+              years.map(({ value, count }) => (
+                <button type="button" aria-pressed="false" data-year-filter={value}>
+                  <span>{value}</span><b>{count}</b>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        <div class="map-note">
+          <strong>Current checkpoint</strong>
+          <span>
+            #{String(completed).padStart(3, "0")} {featured?.title}
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="documentary section" aria-labelledby="documentary-heading">
+    <div class="container">
+      <div class="documentary-heading">
+        <p class="meta">Notes from the process</p>
+        <h2 id="documentary-heading">What stays after<br />demo day?</h2>
+        <p>The builds are checkpoints. These are the reflections carried forward.</p>
+      </div>
+      <div class="field-notes">
+        <a href="/essays/what-48-hours-can-teach-you/"><span>01 / Execution</span><h3>What Deadline Pressure Teaches You</h3><span class="read-note">Read the note ↗</span></a>
+        <a href="/essays/searching-for-purpose-through-prototypes/"><span>02 / Direction</span><h3>Searching for Purpose Through Prototypes</h3><span class="read-note">Read the note ↗</span></a>
+        <a href="/judging/mtc-chief-sheikh-hackathon-2026/"><span>03 / Perspective</span><h3>New Role Unlocked: Judge</h3><span class="read-note">Read the story ↗</span></a>
+      </div>
+    </div>
+  </section>
+</PageShell>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-map-view]").forEach((panel) => {
+    const tabs = panel.querySelector<HTMLElement>("[data-year-tabs]");
+    if (!tabs) return;
+
+    const cells = [...panel.querySelectorAll<HTMLElement>("[data-sequence-view] [data-checkpoint-year]")];
+    const calendarYears = [...panel.querySelectorAll<HTMLElement>("[data-calendar-year]")];
+    const buttons = [...tabs.querySelectorAll<HTMLButtonElement>("[data-year-filter]")];
+    const viewButtons = [...panel.querySelectorAll<HTMLButtonElement>("[data-map-view-button]")];
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const selectedYear = button.dataset.yearFilter ?? "all";
+
+        buttons.forEach((item) => {
+          const isActive = item === button;
+          item.classList.toggle("active", isActive);
+          item.setAttribute("aria-pressed", String(isActive));
+        });
+
+        cells.forEach((cell) => {
+          const isMatch = selectedYear === "all" || cell.dataset.checkpointYear === selectedYear;
+          cell.classList.toggle("is-filtered", !isMatch);
+          cell.tabIndex = isMatch ? 0 : -1;
+        });
+
+        calendarYears.forEach((calendarYear) => {
+          const isMatch = selectedYear === "all" || calendarYear.dataset.calendarYear === selectedYear;
+          calendarYear.classList.toggle("is-filtered", !isMatch);
+        });
+      });
+    });
+
+    viewButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const view = button.dataset.mapViewButton ?? "sequence";
+        panel.dataset.mapView = view;
+
+        viewButtons.forEach((item) => {
+          const isActive = item === button;
+          item.classList.toggle("active", isActive);
+          item.setAttribute("aria-pressed", String(isActive));
+        });
+      });
+    });
+  });
+</script>
+
+<style>
+  .hero { --journal-accent: #8b3829; --journal-paper: #f6f2e9; position: relative; overflow: hidden; background: var(--journal-paper); color: var(--ink); }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding-block: 72px 56px; }
+  .hero-copy { min-width: 0; }
+  .hero-kicker { margin: 0 0 32px; color: var(--journal-accent); font: 600 .7rem monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .hero-kicker span { color: var(--muted); }
+  h1 { margin: 0; color: var(--ink); font-family: Georgia, serif; font-size: clamp(3rem, 5.7vw, 6rem); font-weight: 400; letter-spacing: -.055em; line-height: 1.01; }
+  h1 em { display: inline-block; margin-top: 8px; color: var(--journal-accent); font-weight: 400; }
+  .mission { max-width: 440px; margin: 28px 0 0; color: var(--muted); font-size: 1rem; line-height: 1.75; }
+  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; margin-top: 30px; }
+  .hero-actions .button { min-height: 49px; border-radius: 0; padding-inline: 22px; }
+  .hero-actions .button { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .hero-actions .button:hover { background: var(--journal-accent); border-color: var(--journal-accent); }
+  .hero-story { padding-block: 12px; color: var(--ink); font-size: .8rem; border-bottom: 1px solid var(--ink); }
+  .hero-story span { margin-left: 14px; }
+  .hero-story:hover { color: var(--journal-accent); }
+  .hero-byline { margin: 32px 0 0; font: .75rem/1.8 monospace; color: var(--muted); }
+  .hero-byline a { text-decoration: underline; text-underline-offset: 3px; }
+  .hero-byline span { font-size: .65rem; }
+  .hero-foot { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line-strong); padding-block: 24px; font: .65rem monospace; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .hero-foot a { min-height: 44px; display: flex; align-items: center; gap: 16px; margin-block: -12px; }
+  .journal-artifacts { position: relative; min-height: 590px; }
+  .archive-label { position: absolute; right: 16px; top: 0; font: .65rem monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  .artifact-photo { position: absolute; top: 58px; left: 5%; width: 92%; transform: rotate(4deg); padding: 12px; background: var(--surface); box-shadow: 0 12px 30px #30271820; }
+  .artifact-photo figure { margin: 0; display: flex; flex-direction: column; }
+  .artifact-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; }
+  .artifact-photo figcaption { order: -1; display: flex; justify-content: space-between; gap: 8px; padding: 4px 0 16px; color: var(--muted); font: .6rem monospace; }
+  .artifact-note { position: absolute; z-index: 2; left: -2%; top: 340px; width: 54%; padding: 24px; transform: rotate(-6deg); background: #ede2c8; color: var(--ink); box-shadow: 0 8px 20px #30271818; }
+  .artifact-label { display: block; font: .6rem monospace; text-transform: uppercase; letter-spacing: .07em; }
+  .artifact-note blockquote { margin: 20px 0; font: italic clamp(1.4rem, 2.4vw, 2rem)/1.15 Georgia, serif; letter-spacing: -.03em; }
+  .note-source { display: block; border-top: 1px solid #30271830; padding-top: 12px; font: .6rem/1.5 monospace; }
+  .artifact-record { position: absolute; right: 0; bottom: -12px; z-index: 3; width: 43%; padding: 24px; background: #833b2d; color: #fff9ed; transform: rotate(3deg); box-shadow: 0 8px 20px #30271820; }
+  .artifact-record strong { display: block; margin: 16px 0 24px; font: 400 1.35rem/1.15 Georgia, serif; }
+  .record-footer { display: flex; justify-content: space-between; font: .65rem monospace; border-top: 1px solid #ffffff55; padding-top: 12px; }
+  .journal-artifacts a:hover { z-index: 4; outline: 2px solid var(--journal-accent); outline-offset: 4px; }
+  .hero a:focus-visible, .field-notes a:focus-visible { outline: 3px solid var(--red); outline-offset: 6px; }
+  #journey { scroll-margin-top: 150px; }
+  .documentary { background: var(--surface-warm); border-top: 1px solid var(--line); }
+  .documentary-heading { max-width: 680px; margin-bottom: 36px; }
+  .documentary-heading h2 { margin: 15px 0; font-family: Georgia, serif; font-size: clamp(2.5rem, 5vw, 4.7rem); font-weight: 400; letter-spacing: -.04em; line-height: 1; }
+  .documentary-heading > p:last-child { color: var(--muted); line-height: 1.7; }
+  .field-notes { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-strong); }
+  .field-notes a { padding: 24px; border-right: 1px solid var(--line-strong); display: flex; flex-direction: column; }
+  .field-notes a:first-child { padding-left: 0; }
+  .field-notes a:last-child { border-right: 0; }
+  .field-notes span { font: .7rem monospace; color: var(--muted); }
+  .field-notes h3 { margin: 24px 0 32px; font: 400 1.8rem/1.2 Georgia, serif; letter-spacing: -.03em; }
+  .field-notes .read-note { margin-top: auto; color: var(--ink); }
+  .field-notes a:hover h3 { text-decoration: underline; text-underline-offset: 5px; }
+  @media (max-width: 760px) {
+    .hero-grid { grid-template-columns: 1fr; padding-block: 40px; gap: 32px; }
+    .hero-copy { max-width: 560px; }
+    .hero-kicker { font-size: .58rem; margin-bottom: 22px; }
+    h1 { font-size: clamp(3rem, 10vw, 4.8rem); }
+    .mission { max-width: 470px; }
+    .hero-foot { flex-direction: column; gap: 10px; font-size: .55rem; }
+    .journal-artifacts { display: grid; gap: 24px; width: 100%; max-width: 520px; min-height: 0; padding: 16px 12px; margin-inline: auto; }
+    .archive-label { position: static; margin: 0 0 8px; }
+    .artifact-photo { position: relative; top: auto; left: auto; width: 100%; transform: rotate(2deg); }
+    .artifact-note { position: relative; top: auto; left: auto; width: 92%; padding: 24px; transform: rotate(-3deg); }
+    .artifact-record { position: relative; bottom: auto; right: auto; width: 90%; justify-self: end; padding: 24px; transform: rotate(2deg); }
+    .field-notes { grid-template-columns: 1fr; }
+    .field-notes a, .field-notes a:first-child { border-right: 0; border-bottom: 1px solid var(--line-strong); padding: 24px 0; }
+  }
+
+  .journey-map {
+    background: var(--bg-paper);
+  }
+
+  .map-panel {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: center;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 850;
+  }
+
+  .map-legend span {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .map-legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .map-legend .complete {
+    background: var(--teal);
+  }
+
+  .map-legend .award {
+    background: var(--yellow);
+  }
+
+  .map-legend .current {
+    background: var(--red);
+  }
+
+  .map-legend .future {
+    border: 1px solid var(--line-strong);
+    background: white;
+  }
+
+  .map-summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 22px 0;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .map-summary-copy {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+
+  .map-summary strong {
+    color: var(--ink);
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+
+  .map-summary span:last-child {
+    color: var(--faint);
+  }
+
+  .map-view-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: white;
+  }
+
+  .map-view-toggle button {
+    min-height: 31px;
+    padding: 6px 10px;
+    border: 0;
+    border-right: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .map-view-toggle button:last-child {
+    border-right: 0;
+  }
+
+  .map-view-toggle button.active {
+    background: var(--black);
+    color: white;
+  }
+
+  .map-view-toggle button:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+  }
+
+  .map-content {
+    --map-display-height: 600px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 128px;
+    gap: 0 18px;
+    align-items: start;
+    min-height: var(--map-display-height);
+    padding: 0 22px;
+  }
+
+  .map-display {
+    min-height: var(--map-display-height);
+    min-width: 0;
+  }
+
+  .checkpoint-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+    width: min(100%, 680px);
+    padding: 8px 0 26px;
+  }
+
+  .map-year-tabs {
+    display: grid;
+    gap: 5px;
+    padding: 8px 0 26px;
+  }
+
+  .year-tabs-label {
+    margin: 0 0 3px;
+    color: var(--faint);
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .map-year-tabs button {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: white;
+    color: var(--muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+  }
+
+  .map-year-tabs button:hover,
+  .map-year-tabs button:focus-visible {
+    border-color: var(--ink);
+    color: var(--ink);
+    outline: none;
+    transform: translateX(-2px);
+  }
+
+  .map-year-tabs button.active {
+    border-color: var(--black);
+    background: var(--black);
+    color: white;
+  }
+
+  .map-year-tabs button b {
+    color: var(--faint);
+    font-size: 0.7rem;
+  }
+
+  .map-year-tabs button.active b {
+    color: var(--yellow);
+  }
+
+  .checkpoint {
+    --preview-opacity: 0;
+    --preview-offset: 8px;
+    display: grid;
+    aspect-ratio: 1;
+    place-items: center;
+    position: relative;
+    min-height: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: #eceee9;
+    color: var(--faint);
+    font-size: clamp(0.6rem, 1.1vw, 0.74rem);
+    font-weight: 900;
+    transition:
+      background 140ms ease,
+      color 140ms ease,
+      transform 140ms ease;
+  }
+
+  .checkpoint:hover,
+  .checkpoint:focus-visible {
+    --preview-opacity: 1;
+    --preview-offset: 0;
+    z-index: 2;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 75%, transparent);
+    transform: scale(1.11);
+  }
+
+  .checkpoint:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .checkpoint.complete {
+    background: color-mix(in srgb, var(--teal) 70%, white);
+    color: #005f59;
+  }
+
+  .checkpoint.award {
+    border-color: color-mix(in srgb, var(--yellow) 65%, var(--line));
+    background: var(--yellow);
+    color: #4e3900;
+  }
+
+  .checkpoint.current {
+    background: var(--red);
+    color: white;
+  }
+
+  .checkpoint.future {
+    border-color: var(--line);
+    background: white;
+  }
+
+  .checkpoint.is-filtered {
+    opacity: 0.14;
+    pointer-events: none;
+  }
+
+  .calendar-views {
+    display: none;
+    width: 100%;
+    padding: 20px 0 26px;
+  }
+
+  .map-panel[data-map-view="calendar"] [data-sequence-view] {
+    display: none;
+  }
+
+  .map-panel[data-map-view="calendar"] [data-calendar-view] {
+    display: grid;
+    gap: 22px;
+    box-sizing: border-box;
+    max-height: 760px;
+    overflow-y: auto;
+    padding-right: 8px;
+  }
+
+  .calendar-year {
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    background: white;
+  }
+
+  .calendar-year.is-filtered {
+    display: none;
+  }
+
+  .calendar-year header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .calendar-year header strong {
+    color: var(--ink);
+    font-size: 1.1rem;
+    letter-spacing: -0.04em;
+  }
+
+  .calendar-year header span {
+    color: var(--faint);
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .calendar-quarters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .calendar-quarter {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .calendar-quarter h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.76rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .calendar-weekdays {
+    display: grid;
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    color: var(--faint);
+    font-size: 0.54rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .calendar-frame {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .calendar-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(var(--week-count), minmax(0, 1fr));
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    aspect-ratio: var(--week-count) / 7;
+  }
+
+  .calendar-day {
+    --preview-opacity: 0;
+    --preview-offset: 8px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 2px;
+    background: #eff0ec;
+    color: white;
+    font-size: clamp(0.56rem, 1vw, 0.72rem);
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .calendar-day.outside {
+    background: transparent;
+  }
+
+  .calendar-day.has-event {
+    background: color-mix(in srgb, var(--teal) 70%, white);
+  }
+
+  .calendar-day.has-event.intensity-2,
+  .calendar-day.has-event.intensity-3 {
+    background: var(--teal);
+  }
+
+  .calendar-day.award {
+    background: var(--yellow);
+    color: #4e3900;
+  }
+
+  .calendar-day.current {
+    background: var(--red);
+  }
+
+  .calendar-day:hover,
+  .calendar-day:focus-visible {
+    --preview-opacity: 1;
+    --preview-offset: 0;
+    z-index: 2;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    transform: scale(1.12);
+  }
+
+  .calendar-preview {
+    position: absolute;
+    z-index: 6;
+    display: none;
+    width: min(230px, calc(100vw - 40px));
+    gap: 4px;
+    padding: 10px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--black);
+    box-shadow: 0 10px 20px rgba(5, 5, 5, 0.22);
+    color: white;
+    text-align: left;
+  }
+
+  .calendar-preview.empty {
+    width: min(200px, calc(100vw - 40px));
+  }
+
+  .preview-below .calendar-preview {
+    top: calc(100% + 10px);
+  }
+
+  .preview-above .calendar-preview {
+    bottom: calc(100% + 10px);
+  }
+
+  .preview-center .calendar-preview {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .preview-left .calendar-preview {
+    left: 0;
+  }
+
+  .preview-right .calendar-preview {
+    right: 0;
+  }
+
+  .calendar-preview-kicker {
+    color: var(--yellow);
+    font-size: 0.56rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    text-transform: uppercase;
+  }
+
+  .calendar-preview strong {
+    color: white;
+    font-size: 0.84rem;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .calendar-preview-event {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.64rem;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .calendar-preview-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    color: #7ee2d7;
+    font-size: 0.54rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .calendar-preview-footer em {
+    color: #ffd66c;
+    font-style: normal;
+  }
+
+  .calendar-day:hover .calendar-preview,
+  .calendar-day:focus-visible .calendar-preview {
+    display: grid;
+  }
+
+  .checkpoint-preview {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    z-index: 4;
+    display: none;
+    width: min(272px, calc(100vw - 40px));
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--black);
+    box-shadow: 0 15px 32px rgba(5, 5, 5, 0.28);
+    color: white;
+    opacity: var(--preview-opacity);
+    pointer-events: none;
+    text-align: left;
+    transform: translate(-50%, var(--preview-offset));
+    transition:
+      opacity 140ms ease,
+      transform 140ms ease;
+  }
+
+  .checkpoint:hover .checkpoint-preview,
+  .checkpoint:focus-visible .checkpoint-preview {
+    display: grid;
+  }
+
+  .preview-kicker {
+    color: var(--yellow);
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .checkpoint-preview strong {
+    color: white;
+    font-size: 1rem;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .preview-event,
+  .preview-solution {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.72rem;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .preview-solution {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .preview-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    color: #7ee2d7;
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    line-height: 1.35;
+    text-transform: uppercase;
+  }
+
+  .preview-footer em {
+    color: #ffd66c;
+    font-style: normal;
+  }
+
+  .map-note {
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+    padding: 18px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--black);
+    color: white;
+  }
+
+  .map-note strong {
+    color: var(--yellow);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 640px) {
+
+    .map-summary {
+      padding: 16px 14px 0;
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .map-content {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 0 14px;
+    }
+
+    .map-display {
+      min-height: 0;
+    }
+
+    .checkpoint-grid {
+      gap: 4px;
+      width: 100%;
+      padding: 16px 0;
+    }
+
+    .map-year-tabs {
+      display: flex;
+      width: 100%;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 0 16px;
+    }
+
+    .year-tabs-label {
+      align-self: center;
+      margin: 0 2px 0 0;
+    }
+
+    .map-year-tabs button {
+      flex: 0 0 auto;
+    }
+
+    .calendar-views {
+      height: auto !important;
+      width: 100%;
+      padding: 16px 0;
+    }
+
+    .calendar-year {
+      padding: 14px;
+    }
+
+    .calendar-quarter {
+      padding: 7px;
+    }
+
+    .calendar-quarters {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .checkpoint {
+      font-size: 0.56rem;
+    }
+
+    .map-note {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
