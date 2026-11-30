@@ -86,7 +86,7 @@ const socialPlatforms = [
 
     {caseStudy && <ProjectCaseStudy study={caseStudy} hackathon={hackathon} />}
 
-    <ProjectTeam members={hackathon.members} />
+    <ProjectTeam members={hackathon.members} profiles={hackathon.memberProfiles} />
 
     {
       (hackathon.projectUrl || hackathon.githubUrl || hackathon.eventUrl) && (

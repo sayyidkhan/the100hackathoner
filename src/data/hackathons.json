@@ -28,7 +28,24 @@
       "Stripe Community Singapore"
     ],
     "members": [
-      "Sayyid"
+      "Sayyid",
+      "Sai",
+      "Beckham",
+      "Xiang Woo"
+    ],
+    "memberProfiles": [
+      {
+        "name": "Sai",
+        "url": "https://www.linkedin.com/in/saaiaravindhraja/"
+      },
+      {
+        "name": "Beckham",
+        "url": "https://www.linkedin.com/in/kangkuanyang/"
+      },
+      {
+        "name": "Xiang Woo",
+        "url": "https://www.linkedin.com/in/siah-business/"
+      }
     ],
     "githubUrl": "https://github.com/SaaiAravindhRaja/stripe-hack",
     "projectUrl": "https://public-apps-sayyidkhan.zocomputer.io/astranium/",

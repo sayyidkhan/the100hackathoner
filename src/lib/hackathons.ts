@@ -43,6 +43,7 @@ export interface Hackathon {
   }>;
   organizers: string[];
   members: string[];
+  memberProfiles?: Array<{ name: string; url: string }>;
   githubUrl: string | null;
   projectUrl: string | null;
   eventUrl: string | null;

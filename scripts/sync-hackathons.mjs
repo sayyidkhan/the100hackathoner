@@ -141,6 +141,7 @@ function parsePeopleDirectory(rows) {
     return [{
       name,
       linkedinUrl: cleanUrl(valueAt(row, "LinkedIn URL")),
+      publicLinkedIn: clean(valueAt(row, "Public LinkedIn"))?.toLowerCase() === "yes",
       company: clean(valueAt(row, "Company")),
       role: clean(valueAt(row, "Role")),
       location: clean(valueAt(row, "Location")),
@@ -251,6 +252,11 @@ function splitCatalogValue(value) {
 }
 
 function toCatalogEntry(row, socialLinks = emptySocialLinks(), themeCategories = [], prize = null) {
+  const members = splitCatalogValue(row.members);
+  const memberProfiles = members.flatMap((name) => {
+    const url = publicLinkedInByName.get(name);
+    return url ? [{ name, url }] : [];
+  });
   return {
     number: row.number,
     title: row.title,
@@ -268,7 +274,8 @@ function toCatalogEntry(row, socialLinks = emptySocialLinks(), themeCategories =
     categories: splitCatalogValue(row.categories),
     themeCategories,
     organizers: splitCatalogValue(row.organizers),
-    members: splitCatalogValue(row.members),
+    members,
+    ...(memberProfiles.length > 0 ? { memberProfiles } : {}),
     githubUrl: row.github_url,
     projectUrl: row.project_url,
     eventUrl: row.event_url,
@@ -506,6 +513,9 @@ for (const row of rows.slice(1)) {
   }
 }
 const peopleDirectory = parsePeopleDirectory(peopleRows);
+const publicLinkedInByName = new Map(peopleDirectory
+  .filter((person) => person.publicLinkedIn && person.linkedinUrl)
+  .map((person) => [person.name, person.linkedinUrl]));
 const resolveMemberName = buildMemberNameResolver(peopleDirectory);
 const workbookSocialLinks = parseSocialLinks(socialRows);
 const themeMap = parseThemeMap(themeMapRows);

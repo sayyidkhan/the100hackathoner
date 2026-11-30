@@ -1,6 +1,10 @@
 ---
-interface Props { members: string[]; }
-const { members } = Astro.props;
+interface Props {
+  members: string[];
+  profiles?: Array<{ name: string; url: string }>;
+}
+const { members, profiles = [] } = Astro.props;
+const profileUrls = new Map(profiles.map(({ name, url }) => [name, url]));
 const names = [...new Set(members.map(name => name.trim()).filter(Boolean))];
 const isSayyid = (name: string) => /^(sayyid|sayyid khan)$/i.test(name);
 const teammates = names.filter(name => !isSayyid(name));
@@ -13,11 +17,16 @@ const creditedNames = solo ? ['Sayyid Khan'] : teammates;
     <>
       <p class="team-label">{solo ? 'Built solo' : 'Built with'}</p>
       <ul role="list">
-        {creditedNames.map(name => (
-          <li>
-            <span class="member-name">{name}</span>
-          </li>
-        ))}
+        {creditedNames.map(name => {
+          const profileUrl = profileUrls.get(name);
+          return (
+            <li>
+              {profileUrl
+                ? <a class="member-name" href={profileUrl} aria-label={`${name} on LinkedIn`}>{name}</a>
+                : <span class="member-name">{name}</span>}
+            </li>
+          );
+        })}
       </ul>
     </>
   ) : <p class="team-label">Team details to come</p>}
@@ -29,4 +38,5 @@ const creditedNames = solo ? ['Sayyid Khan'] : teammates;
   ul { display: flex; flex-wrap: wrap; gap: 8px 28px; list-style: none; margin: 8px 0 0; padding: 0; }
   li { min-width: 0; max-width: 100%; color: var(--ink); }
   .member-name { font-size: var(--detail-value-size, 1.1rem); font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+  a.member-name { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
 </style>
