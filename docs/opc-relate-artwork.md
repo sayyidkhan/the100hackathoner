@@ -16,7 +16,7 @@ Product grounding: the project README describes Hashmeta enquiry → saved exact
 
 ## Animation
 
-Playback runs at 1.5× speed, with the relationship-map stage accelerated a further 2×. The 16.33-second loop gives the map approximately 2.33 seconds and each other stage approximately 4.67 seconds: the enquiry slides in and types its request; relationship nodes lift in sequence as traces illuminate; the draft pane moves forward and types the reply; the completed draft holds for owner review before the scene resets. A gentle camera move accompanies the draft reveal. Replay restarts the sequence, Pause holds the current frame, and the stage buttons select individual moments. Selecting the final stage keeps the completed draft visible. The shared viewer respects reduced-motion preferences and stops animation while offscreen.
+Playback runs at 1.5× speed, with the relationship-map stage accelerated a further 2×. The 16.33-second loop gives the map approximately 2.33 seconds and each other stage approximately 4.67 seconds: the enquiry slides in and types its request; relationship nodes lift in sequence as traces illuminate; the outgoing purple signal reaches the draft port in 0.5 seconds, then the response types into the draft pane, which stays visible throughout; the completed draft holds for owner review before the scene resets. A gentle camera move accompanies the draft reveal. Replay restarts the sequence, Pause holds the current frame, and the stage buttons select individual moments. Selecting the final stage keeps the completed draft visible. The shared viewer respects reduced-motion preferences and stops animation while offscreen.
 
 ## Image generation
 

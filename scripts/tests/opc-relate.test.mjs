@@ -36,7 +36,7 @@ test('Review progressively reveals a draft and never sends it',()=>{
   model.traverse(o=>{if(o.isMesh)for(const a of Object.values(o.geometry.attributes))assert.ok([...a.array].every(Number.isFinite));});
 });
 
-test('Arrival, connection signals and draft lift follow the story stages',()=>{
+test('Arrival and connection signals follow the story stages',()=>{
   const model=createArtifact(T),enquiry=model.getObjectByName('incoming-enquiry'),draft=model.getObjectByName('follow-up-preview');
   const arrivalX=enquiry.position.x,draftZ=draft.position.z;
   model.userData.animate(3/1.5);assert.ok(enquiry.position.x>arrivalX+.2);
@@ -44,11 +44,11 @@ test('Arrival, connection signals and draft lift follow the story stages',()=>{
   assert.equal(model.getObjectByName('connection-signal-5').visible,false);
   model.userData.animate(7.75/1.5);assert.ok(model.getObjectByName('profile-JS').scale.x>1);
   assert.equal(model.getObjectByName('connection-signal-0').visible,true);
-  model.userData.animate(12.5/1.5);assert.ok(draft.position.z>draftZ+.2);
-  assert.equal(model.getObjectByName('connection-signal-5').visible,true);
+  model.userData.animate(12.5/1.5);assert.equal(draft.position.z,draftZ);
+  assert.equal(model.getObjectByName('connection-signal-5').visible,false);
   const trace=model.getObjectByName('connection-trace-5');
   assert.ok(trace.geometry.drawRange.count>0);
-  assert.ok(trace.geometry.drawRange.count<trace.geometry.index.count);
+  assert.equal(trace.geometry.drawRange.count,trace.geometry.index.count);
   model.userData.animate(17.75/1.5);assert.equal(trace.geometry.drawRange.count,trace.geometry.index.count);
   model.userData.setStep(null,30);model.userData.animate(30);
   assert.equal(enquiry.position.x,arrivalX);assert.equal(draft.position.z,draftZ);
@@ -78,4 +78,23 @@ test('Relationship map runs at double pace and hands off to the draft sooner',()
   model.userData.setStep(1,10);model.userData.animate(10+2.1/1.5);
   const trace=model.getObjectByName('connection-trace-3');
   assert.equal(trace.geometry.drawRange.count,trace.geometry.index.count);
+});
+
+
+test('Draft screen stays visible while response waits for signal impact',()=>{
+  const model=createArtifact(T),draft=model.getObjectByName('follow-up-preview');
+  const trace=model.getObjectByName('connection-trace-5'),signal=model.getObjectByName('connection-signal-5');
+  // At 1.5× playback, the line arrives half a second into the draft stage.
+  model.userData.animate(10.5/1.5);assert.equal(draft.visible,true);assert.equal(model.userData.reviewState.characters,0);
+  model.userData.animate(10.9/1.5);
+  assert.equal(signal.visible,true);assert.equal(draft.visible,true);assert.equal(model.userData.reviewState.characters,0);
+  assert.ok(trace.geometry.drawRange.count>0&&trace.geometry.drawRange.count<trace.geometry.index.count);
+  model.userData.animate(11.25/1.5);
+  assert.equal(trace.geometry.drawRange.count,trace.geometry.index.count);
+  assert.equal(signal.visible,false);assert.equal(draft.visible,true);assert.equal(model.userData.reviewState.characters,0);
+  model.userData.animate(11.5/1.5);assert.equal(draft.visible,true);assert.ok(model.userData.reviewState.characters>0);
+  assert.equal(trace.geometry.drawRange.count,trace.geometry.index.count);
+  model.userData.setStep(2,20);model.userData.animate(20+.4/1.5);assert.equal(draft.visible,true);assert.equal(model.userData.reviewState.characters,0);
+  model.userData.animate(20+1/1.5);assert.equal(draft.visible,true);assert.ok(model.userData.reviewState.characters>0);
+  model.userData.setStep(null,30);model.userData.animate(30);assert.equal(draft.visible,true);assert.equal(model.userData.reviewState.characters,0);
 });

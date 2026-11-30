@@ -106,6 +106,7 @@ export function createArtifact(T) {
   ];
   // Run the relationship-map choreography twice as fast as the other stages.
   const stageStarts=[0,7,10.5,17.5],stageDurations=[7,3.5,7,7],loopDuration=24.5;
+  const draftSignalStart=.05,draftSignalDuration=.7,draftImpact=draftSignalStart+draftSignalDuration;
   let selected=null,epoch=0,lastPaint='',lastState={characters:0,saved:false};
   const smooth=(v,a,b)=>T.MathUtils.smoothstep(v,a,b);
   const easeOut=v=>1-Math.pow(1-T.MathUtils.clamp(v,0,1),3);
@@ -116,24 +117,23 @@ export function createArtifact(T) {
     const stageTime=selected===null?cycle-stageStarts[index]:age%stageDurations[index];
     const local=stageTime*(index===1?2:1);
     const enter=index===0?easeOut(local/1.6):1;
-    const draftEnter=index<2?0:index===2?easeOut(local/1.5):1;
+    const draftEnter=index<2?0:index===2?easeOut((local-draftImpact)/.6):1;
     const reset=selected===null&&index===3?smooth(local,5.8,7):0;
     panels.forEach((p,i)=>{p.g.position.copy(p.home);p.g.scale.setScalar(1);p.g.position.y+=Math.sin(cycle/loopDuration*Math.PI*2+i*1.8)*.025;p.g.rotation.set(0,p.yaw+Math.sin(cycle/loopDuration*Math.PI*2+i)*.008,0);p.surface.mesh.material.opacity=1;p.shell.material.opacity=frame.opacity;});
     // Arrival, focus, response and a quiet reset form one continuous loop.
     enquiry.g.position.x-=.26*(1-enter+reset);enquiry.g.position.y-=.20*(1-enter+reset);
     enquiry.g.rotation.y+=.12*(1-enter+reset);enquiry.g.scale.setScalar(1-.035*(1-enter+reset));
     const response=draftEnter*(1-reset);
-    draft.g.position.y-=.26*(1-response);draft.g.position.z-=.24*(1-response);
-    draft.g.rotation.y-=.08*(1-response);draft.g.scale.setScalar(.96+.04*response);
-    draft.surface.mesh.material.opacity=.58+.42*response;draft.shell.material.opacity=frame.opacity*(.55+.45*response);
+    // Keep the empty draft screen visible; only its response waits for impact.
+    draft.g.visible=true;
     const focus=index===1?wave(local,0,.8,5.9,7):0;
     ring.scale.setScalar(1+.09*focus);
     const pulse=(local%2.1)/2.1;ringPulse.scale.setScalar(1+pulse*.65);ringPulse.material.opacity=(index===1||index===2)?.45*(1-pulse):.04;
     selectedMaterial.emissiveIntensity=.09+.20*focus;
     nodeObjects.forEach((g,i)=>{const lift=index===1?wave(local,i*.45,i*.45+.65,i*.45+1.5,i*.45+2.5):0;g.position.z=.10*lift;g.scale.setScalar(1+.13*lift);});
     signals.forEach((signal,i)=>{
-      const start=i<4?i*.55+.35:i===4?1.8:1.0;
-      const u=T.MathUtils.clamp((local-start)/(i<4?2.0:2.7),0,1);
+      const start=i<4?i*.55+.35:i===4?1.8:draftSignalStart;
+      const u=T.MathUtils.clamp((local-start)/(i<4?2.0:i===5?draftSignalDuration:2.7),0,1);
       const active=i<4?index===1:i===4?index===0:index===2;
       signal.position.copy(curves[i].curve.getPoint(u));signal.visible=active&&u>0&&u<1;
       signal.scale.setScalar(Math.max(.001,Math.sin(Math.PI*u)));
@@ -142,8 +142,8 @@ export function createArtifact(T) {
       curves[i].trace.geometry.setDrawRange(0,Math.floor(amount*72)*36);
       curves[i].trace.material.opacity=(active?.90:complete?.40:0)*(1-reset);
     });
-    const characters=index<2?0:index===2?Math.floor(draftLength*smooth(local,1.5,5.8)):draftLength;
-    const state={characters:reset>.85?0:characters,saved:(index!==0||local>1.8)&&reset<.85,enquiryChars:reset>.85?0:index===0?Math.floor(enquiryCopy.length*smooth(local,.4,1.4)):enquiryCopy.length,generating:index===2};
+    const characters=index<2?0:index===2?Math.floor(draftLength*T.MathUtils.clamp((local-draftImpact)/4.3,0,1)):draftLength;
+    const state={characters:reset>.85?0:characters,saved:(index!==0||local>1.8)&&reset<.85,enquiryChars:reset>.85?0:index===0?Math.floor(enquiryCopy.length*smooth(local,.4,1.4)):enquiryCopy.length,generating:index===2&&local>=draftImpact};
     const key=`${theme}:${state.characters}:${state.saved}:${state.enquiryChars}:${state.generating}`;
     if(key!==lastPaint){enquiry.surface.redraw(state);draft.surface.redraw(state);lastPaint=key;lastState=state;}
     root.userData.story={index,step:`0${index+1} / 04`,title:stories[index][0],detail:stories[index][1],tone:stories[index][2]};
