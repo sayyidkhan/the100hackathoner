@@ -43,18 +43,12 @@
 :root .site-pages main .proof-strip { border-color: var(--line); }
 :root .site-pages main .proof-strip strong { font-weight: 500; }
 :root .site-pages main .story, :root .site-pages main .career-section, :root .site-pages main .operating-section { background: var(--bg); color: var(--ink); border-color: var(--line); }
-:root .site-pages main .story h2, :root .site-pages main .operating-heading h2, :root .site-pages main .section-heading-row h2, :root .site-pages main .contact h2 { font-size: clamp(2.2rem,4.5vw,4.6rem); line-height: 1.08; letter-spacing: -.045em; color: var(--ink); }
+:root .site-pages main .story h2, :root .site-pages main .operating-heading h2, :root .site-pages main .section-heading-row h2 { font-size: clamp(2.2rem,4.5vw,4.6rem); line-height: 1.08; letter-spacing: -.045em; color: var(--ink); }
 :root .site-pages main .story-copy > .lede { font-weight: 400; line-height: 1.5; }
 :root .site-pages main blockquote { border-left-width: 2px; font-family: var(--body); font-weight: 400; font-style: italic; }
 :root .site-pages main .operating-heading .meta { color: var(--accent); }
 :root .site-pages main .operating-heading > p:last-child, :root .site-pages main .principle-list p { color: var(--muted); }
 :root .site-pages main .principle-list li { border-color: var(--line); }
-:root .site-pages main .contact-section { border-top: 1px solid var(--line); background: var(--soft); color: var(--ink); }
-:root .site-pages main .contact .meta { color: var(--accent); }
-:root .site-pages main .contact-copy li { border-color: var(--line-strong); border-radius: 99px; font-weight: 500; }
-:root .site-pages main .contact form { border: 1px solid var(--line); border-radius: 16px; background: var(--raised); box-shadow: none; padding: 28px; }
-:root .site-pages main .contact input, :root .site-pages main .contact textarea { border-radius: 8px; background: var(--bg); color: var(--ink); }
-:root .site-pages main .contact label { font-weight: 500; }
 :root .site-pages main .calendar-day:not(.has-event) { color: var(--muted); }
 :root .site-pages main .hover-card { background: var(--black); color: #fff; }
 :root .site-pages main .frequency-bubble.peak { color: var(--on-ink); }
@@ -66,5 +60,4 @@
   :root .site-pages main .archive-hero { padding-top: 42px; }
   :root .site-pages main h1 { font-size: clamp(2.5rem,10vw,3.6rem); }
   :root .site-pages main .hero-grid { padding-block: 42px; }
-  :root .site-pages main .contact form { padding: 20px; }
 }
