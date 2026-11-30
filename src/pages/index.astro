@@ -16,16 +16,49 @@ import borneoDark from "../../public/landing/assets/borneo-dark-v1.jpg";
 import ThemeHead from "../components/ThemeHead.astro";
 import { getHackathons } from "../lib/hackathons";
 import { buildTotals } from "../lib/insights";
+import { projectArt } from "../lib/project-art";
 const projects = [...getHackathons()].sort((a, b) => b.number - a.number);
 const journeyTotals = buildTotals(projects);
 const latest = projects[0];
 const awards = projects.filter(project => project.award).length;
 const byNumber = new Map(projects.map(project => [project.number, project]));
 const artworks = [
-  { number: 81, light: bookLight, dark: bookDark, alt: "Concept artwork: Bob draws a friend, resists peer pressure and follows a blue road home across a paper storybook" },
-  { number: 80, light: crowLight, dark: crowDark, alt: "Concept artwork: a black origami crow flying above a miniature ivory city" },
-  { number: 79, light: borneoLight, dark: borneoDark, alt: "Concept artwork: a timber longhouse surrounded by folded-paper forest and a cobalt river" },
+  {
+    ...projectArt[84],
+    number: 84,
+    title: "Serverpocalypse",
+    event: "AI VOICE HACKATHON",
+    description: "Defend a data center with your voice. Reposition towers and launch counterattacks as enemy waves close in.",
+    category: "VOICE AI / 2026",
+  },
+  {
+    number: 81, light: bookLight, dark: bookDark,
+    alt: "Concept artwork: Bob draws a friend, resists peer pressure and follows a blue road home across a paper storybook",
+    title: "The Next 8 Seconds",
+    event: "ANTI-DRUG JAM 2026",
+    description: "An illustrated adventure through peer pressure. Sketch a solution. Find your way home.",
+    category: "SOCIAL GOOD / 2026",
+  },
+  {
+    number: 80, light: crowLight, dark: crowDark,
+    alt: "Concept artwork: a black origami crow flying above a miniature ivory city",
+    title: "Itachi’s Crow",
+    event: "GPT-6 ASTRA HACKATHON / SINGAPORE",
+    description: "Explore a real 3D city through a crow, then imagine yourself there with AI-generated travel scenes.",
+    category: "GENERATIVE AI / 2026",
+  },
+  {
+    number: 79, light: borneoLight, dark: borneoDark,
+    alt: "Concept artwork: a timber longhouse surrounded by folded-paper forest and a cobalt river",
+    title: "Long Taa Borneo Eco Stay",
+    event: "SG × SWK FRIENDSHIP AI BUSINESS DESIGN HACKATHON",
+    description: "A bilingual visitor experience connecting travelers with a Sebup longhouse village in Borneo.",
+    label: "Long Taa Borneo",
+    category: "CULTURE × AI / 2026",
+  },
 ];
+const leadExhibit = artworks[0];
+const exhibitNumber = (number: number) => String(number).padStart(3, "0");
 async function responsive(src: typeof bookLight, widths: number[]) {
   const images = await Promise.all(widths.map(width => getImage({ src, width, format: "webp", quality: 78 })));
   return { src: images.at(-1)!.src, srcset: images.map((image, index) => `${image.src} ${widths[index]}w`).join(", ") };
@@ -114,7 +147,13 @@ const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
             aria-label="Featured concept artworks"
           >
             {artImages.map((art, index) => (
-              <button class={`art-object ${index === 0 ? "is-active" : index === 1 ? "is-after" : "is-before"}`} data-object={art.number} aria-label={`${index === 0 ? "Open" : "Select"} ${byNumber.get(art.number)?.title}`} tabindex={index === 0 ? 0 : -1}>
+              <button
+                class:list={["art-object", { "is-active": index === 0, "is-after": index === 1, "is-before": index === artImages.length - 1 }]}
+                data-object={art.number}
+                aria-label={`${index === 0 ? "Open" : "Select"} ${art.title}`}
+                aria-hidden={index > 1 && index < artImages.length - 1}
+                tabindex={index === 0 ? 0 : -1}
+              >
                 <picture class="theme-picture">
                   <source data-dark-source media="(prefers-color-scheme: dark)" srcset={art.darkImage.srcset} sizes="(max-width: 700px) 100vw, 70vw" type="image/webp" />
                   <img class="theme-art" src={art.lightImage.src} srcset={art.lightImage.srcset} sizes="(max-width: 700px) 100vw, 70vw" width={art.light.width} height={art.light.height} alt={art.alt} draggable="false" loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : "auto"} decoding="async" />
@@ -139,7 +178,7 @@ const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
             IDEAS BECOME OBJECTS.<br />ATTEMPTS BECOME STORIES.
           </div>
           <div class="gallery-edge edge-right" aria-hidden="true">
-            <span id="stage-number">081</span><br />ON DISPLAY
+            <span id="stage-number">{exhibitNumber(leadExhibit.number)}</span><br />ON DISPLAY
           </div>
           <button
             type="button"
@@ -170,12 +209,9 @@ const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
 
         <div class="exhibit-caption wrap">
           <div class="caption-copy" aria-live="polite">
-            <p class="eyebrow" id="featured-event">081 / ANTI-DRUG JAM 2026</p>
-            <h2 id="featured-title">The Next 8 Seconds</h2>
-            <p id="featured-description">
-              An illustrated adventure through peer pressure. Sketch a solution.
-              Find your way home.
-            </p>
+            <p class="eyebrow" id="featured-event">{exhibitNumber(leadExhibit.number)} / {leadExhibit.event}</p>
+            <h2 id="featured-title">{leadExhibit.title}</h2>
+            <p id="featured-description">{leadExhibit.description}</p>
           </div>
           <button class="primary-button" id="open-story" type="button">
             Open the story <span>↗</span>
@@ -187,21 +223,20 @@ const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
           role="group"
           aria-label="Choose a featured attempt"
         >
-          <button type="button" data-exhibit="81" aria-pressed="true">
-            <span class="exhibit-number">081</span
-            ><span>The Next 8 Seconds<small>SOCIAL GOOD / 2026</small></span
-            ><span class="select-mark" aria-hidden="true">↗</span>
-          </button>
-          <button type="button" data-exhibit="80" aria-pressed="false">
-            <span class="exhibit-number">080</span
-            ><span>Itachi’s Crow<small>GENERATIVE AI / 2026</small></span
-            ><span class="select-mark" aria-hidden="true">↗</span>
-          </button>
-          <button type="button" data-exhibit="79" aria-pressed="false">
-            <span class="exhibit-number">079</span
-            ><span>Long Taa Borneo<small>CULTURE × AI / 2026</small></span
-            ><span class="select-mark" aria-hidden="true">↗</span>
-          </button>
+          {artworks.map((art) => (
+            <button
+              type="button"
+              data-exhibit={art.number}
+              data-title={art.title}
+              data-event={art.event}
+              data-description={art.description}
+              aria-pressed={art.number === leadExhibit.number}
+            >
+              <span class="exhibit-number">{exhibitNumber(art.number)}</span>
+              <span>{art.label ?? art.title}<small>{art.category}</small></span>
+              <span class="select-mark" aria-hidden="true">↗</span>
+            </button>
+          ))}
         </div>
       </section>
 

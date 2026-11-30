@@ -1,28 +1,11 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const order = [81, 80, 79];
-const featured = {
-  81: {
-    title: "The Next 8 Seconds",
-    event: "ANTI-DRUG JAM 2026",
-    description:
-      "An illustrated adventure through peer pressure. Sketch a solution. Find your way home.",
-  },
-  80: {
-    title: "Itachi’s Crow",
-    event: "GPT-6 ASTRA HACKATHON / SINGAPORE",
-    description:
-      "Explore a real 3D city through a crow, then imagine yourself there with AI-generated travel scenes.",
-  },
-  79: {
-    title: "Long Taa Borneo Eco Stay",
-    event: "SG × SWK FRIENDSHIP AI BUSINESS DESIGN HACKATHON",
-    description:
-      "A bilingual visitor experience connecting travelers with a Sebup longhouse village in Borneo.",
-  },
-};
+const SERVERPOCALYPSE = 84;
+const exhibitButtons = $$("[data-exhibit]");
+const featured = new Map(exhibitButtons.map(({ dataset }) => [Number(dataset.exhibit), dataset]));
+const order = [...featured.keys()];
 const state = {
-  selected: 81,
+  selected: order[0],
   view: "artwork",
   theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
   filter: "all",
@@ -46,23 +29,25 @@ document.addEventListener("site:theme-change", (event) => {
 });
 
 function selectExhibit(number) {
-  if (!order.includes(number)) return;
+  const copy = featured.get(number);
+  if (!copy) return;
   state.selected = number;
-  const copy = featured[number];
   const index = order.indexOf(number);
   $$("[data-object]").forEach((button) => {
     const id = Number(button.dataset.object);
     const offset = (order.indexOf(id) - index + order.length) % order.length;
+    const before = offset === order.length - 1;
     button.classList.toggle("is-active", offset === 0);
     button.classList.toggle("is-after", offset === 1);
-    button.classList.toggle("is-before", offset === 2);
+    button.classList.toggle("is-before", before);
+    button.setAttribute("aria-hidden", String(offset > 1 && !before));
     button.tabIndex = offset === 0 ? 0 : -1;
     button.setAttribute(
       "aria-label",
-      `${offset === 0 ? "Open" : "Select"} ${featured[id].title}`,
+      `${offset === 0 ? "Open" : "Select"} ${featured.get(id).title}`,
     );
   });
-  $$("[data-exhibit]").forEach((button) =>
+  exhibitButtons.forEach((button) =>
     button.setAttribute(
       "aria-pressed",
       String(Number(button.dataset.exhibit) === number),
@@ -75,8 +60,11 @@ function selectExhibit(number) {
   $("#featured-description").textContent = copy.description;
   $("#gallery-canvas").setAttribute(
     "aria-label",
-    `Interactive 3D concept object for ${copy.title}. Drag or use arrow keys to rotate.`,
+    number === SERVERPOCALYPSE
+      ? "Serverpocalypse battlefield. Scroll or use Page Up and Page Down to scout. Drag or use arrow keys to rotate."
+      : `Interactive 3D concept object for ${copy.title}. Drag or use arrow keys to rotate.`,
   );
+  updateGalleryHint();
   scene?.setProject(number);
 }
 
@@ -86,6 +74,14 @@ function moveExhibit(delta) {
       (order.indexOf(state.selected) + delta + order.length) % order.length
     ],
   );
+}
+
+function updateGalleryHint() {
+  $("#gallery-hint").textContent = state.view === "artwork"
+    ? "DRAG TO EXPLORE · SELECT TO OPEN"
+    : state.selected === SERVERPOCALYPSE
+      ? "SCROLL TO SCOUT · DRAG TO ROTATE"
+      : "DRAG TO ROTATE · ARROW KEYS TO TURN";
 }
 
 function updateView(view) {
@@ -99,10 +95,7 @@ function updateView(view) {
       String(button.dataset.viewMode === view),
     ),
   );
-  $("#gallery-hint").textContent =
-    view === "3d"
-      ? "DRAG TO ROTATE · ARROW KEYS TO TURN"
-      : "DRAG TO EXPLORE · SELECT TO OPEN";
+  updateGalleryHint();
   scene?.setActive(view === "3d" && !dialog.open);
 }
 
@@ -132,15 +125,25 @@ async function changeView(view) {
   $("#mode-status").textContent = "Opening the 3D gallery…";
   $("#three-mode").setAttribute("aria-busy", "true");
   try {
-    if (!scenePromise)
-      scenePromise = import("./scene.js").then(({ createGalleryScene }) =>
+    if (!scenePromise) {
+      scenePromise = Promise.all([
+        import("./scene.js"),
+        import("./models.js"),
+        import("./artifacts/serverpocalypse.js"),
+      ]).then(([{ createGalleryScene }, gallery, battlefield]) =>
         createGalleryScene({
           canvas: $("#gallery-canvas"),
           container: $("#three-stage"),
           onError: fallback,
           theme: state.theme,
+          initialProject: state.selected,
+          projectIds: new Set(order),
+          artifactFactory: (THREE, number) => number === SERVERPOCALYPSE
+            ? battlefield.createArtifact(THREE)
+            : gallery.createArtifact(THREE, number),
         }),
       );
+    }
     const readyScene = await scenePromise;
     scene = readyScene;
     scene.setTheme(state.theme);
@@ -160,7 +163,7 @@ async function changeView(view) {
 $$("[data-view-mode]").forEach((button) =>
   button.addEventListener("click", () => changeView(button.dataset.viewMode)),
 );
-$$("[data-exhibit]").forEach((button) =>
+exhibitButtons.forEach((button) =>
   button.addEventListener("click", () =>
     selectExhibit(Number(button.dataset.exhibit)),
   ),
@@ -545,7 +548,7 @@ dialog.addEventListener("click", (event) => {
     dialog.close();
 });
 
-selectExhibit(81);
+selectExhibit(state.selected);
 updatePauseLabel();
 const yearChoices = ["all", ...new Set(projects.map(project => (project.startDate || "").slice(0, 4)).filter(Boolean).sort().reverse())];
 yearChoices.forEach(year => {

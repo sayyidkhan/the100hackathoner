@@ -245,6 +245,10 @@ img {
     transparent 97%
   );
 }
+.art-object[aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
 /* Load both variants up front. Display switching never exposes the light image
    in dark mode, and only the displayed variant enters the accessibility tree. */
 .art-object .art-image-dark {
@@ -449,8 +453,14 @@ img {
 }
 .exhibit-selector {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
+}
+@media (max-width: 760px) {
+  .exhibit-selector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 16px;
+  }
 }
 .exhibit-selector button {
   display: flex;
