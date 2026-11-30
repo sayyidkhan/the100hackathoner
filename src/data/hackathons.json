@@ -119,7 +119,11 @@
       "allocation": "Per Team Member",
       "cash": null,
       "credits": null,
-      "subscriptionValue": null,
+      "subscriptionValue": {
+        "team": 900,
+        "individual": 300,
+        "currency": "USD"
+      },
       "subscriptionCount": 3,
       "funding": null,
       "otherNonCashPrize": "Three months of OpenAI access per team member",
