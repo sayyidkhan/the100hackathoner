@@ -1,5 +1,46 @@
 [
   {
+    "number": 85,
+    "title": "Astranium",
+    "event": "Hack the Halls: Stripe Connect",
+    "dateLabel": "3 Dec 2026",
+    "startDate": "2026-12-03",
+    "duration": 4,
+    "durationUnit": "Hours",
+    "solution": "A terrarium storefront with a guided plant quiz and an interactive 3D studio. Shoppers can describe a design, choose materials, or generate a kit with Surprise me, then review its price and try demo checkout.",
+    "client": null,
+    "country": "Singapore",
+    "location": "Mapletree Anson, 60 Anson Rd, #05-01",
+    "award": null,
+    "tags": [
+      "Fintech"
+    ],
+    "categories": [
+      "Finance & Commerce"
+    ],
+    "themeCategories": [
+      {
+        "theme": "Fintech",
+        "category": "Finance & Commerce"
+      }
+    ],
+    "organizers": [
+      "Stripe Community Singapore"
+    ],
+    "members": [
+      "Sayyid"
+    ],
+    "githubUrl": "https://github.com/SaaiAravindhRaja/stripe-hack",
+    "projectUrl": "https://public-apps-sayyidkhan.zocomputer.io/astranium/",
+    "eventUrl": "https://www.stripecommunity.com/public/clubs/singapore-r40ia/events/hack-the-halls-hackathon-and-stripe-connect-embed-payments-into-your-platform-or-marketplace-d85up087a4",
+    "socialLinks": {
+      "linkedin": [],
+      "instagram": [],
+      "facebook": []
+    },
+    "prize": null
+  },
+  {
     "number": 84,
     "title": "Serverpocalypse",
     "event": "AI Voice Hackathon",
