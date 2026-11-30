@@ -69,7 +69,7 @@
     "client": null,
     "country": "Singapore",
     "location": "JTC LaunchPad",
-    "award": null,
+    "award": "Best Use of ChatGPT Live",
     "tags": [
       "Agentic AI (Voice)",
       "Game"
@@ -102,11 +102,30 @@
     "projectUrl": null,
     "eventUrl": "https://luma.com/cheeg4s2",
     "socialLinks": {
-      "linkedin": [],
-      "instagram": [],
+      "linkedin": [
+        "https://www.linkedin.com/feed/update/urn:li:activity:7533175963942105088/"
+      ],
+      "instagram": [
+        "https://www.instagram.com/p/DgXl0S5n-VZ/",
+        "https://www.instagram.com/p/DgXmJw8nwtu/"
+      ],
       "facebook": []
     },
-    "prize": null
+    "prize": {
+      "awardSummary": "Best Use of ChatGPT Live",
+      "awardType": "Track Winner",
+      "additionalInfo": "Luma hosts — Alan Brown, An Ting (SGInnovate), Rajesh, and Ashley Leow.",
+      "teamMembers": 3,
+      "allocation": "Per Team Member",
+      "cash": null,
+      "credits": null,
+      "subscriptionValue": null,
+      "subscriptionCount": 3,
+      "funding": null,
+      "otherNonCashPrize": "Three months of OpenAI access per team member",
+      "physicalAsset": null,
+      "trophyCount": null
+    }
   },
   {
     "number": 83,
