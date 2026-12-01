@@ -4,15 +4,13 @@ import Footer from "../components/Footer.astro";
 import BookSection from "../components/BookSection.astro";
 import SeoHead from "../components/SeoHead.astro";
 import { Image, getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import workbenchLight from "../../public/landing/assets/hackathon-workbench.png";
 import workbenchDark from "../../public/landing/assets/hackathon-workbench-dark-v1.png";
 import stageImage from "../../public/landing/assets/hackathon-stage.png";
-import bookLight from "../../public/landing/assets/storybook-road-light-v3.png";
-import bookDark from "../../public/landing/assets/storybook-road-dark-v3.png";
-import crowLight from "../../public/landing/assets/crow-sharingan-light-v3.png";
-import crowDark from "../../public/landing/assets/crow-sharingan-dark-v3.png";
-import borneoLight from "../../public/landing/assets/borneo-concept-v3.jpg";
-import borneoDark from "../../public/landing/assets/borneo-dark-v1.jpg";
+import bookArt from "../../public/landing/assets/storybook-road-cutout-v1.webp";
+import crowArt from "../../public/landing/assets/crow-sharingan-cutout-v1.webp";
+import borneoArt from "../../public/landing/assets/borneo-cutout-v1.webp";
 import ThemeHead from "../components/ThemeHead.astro";
 import { getHackathons } from "../lib/hackathons";
 import { buildTotals } from "../lib/insights";
@@ -24,15 +22,16 @@ const awards = projects.filter(project => project.award).length;
 const byNumber = new Map(projects.map(project => [project.number, project]));
 const artworks = [
   {
-    ...projectArt[84],
     number: 84,
+    image: projectArt[84].light,
+    alt: projectArt[84].alt,
     title: "Serverpocalypse",
     event: "AI VOICE HACKATHON",
     description: "Defend a data center with your voice. Reposition towers and launch counterattacks as enemy waves close in.",
     category: "VOICE AI / 2026",
   },
   {
-    number: 81, light: bookLight, dark: bookDark,
+    number: 81, image: bookArt,
     alt: "Concept artwork: Bob draws a friend, resists peer pressure and follows a blue road home across a paper storybook",
     title: "The Next 8 Seconds",
     event: "ANTI-DRUG JAM 2026",
@@ -40,7 +39,7 @@ const artworks = [
     category: "SOCIAL GOOD / 2026",
   },
   {
-    number: 80, light: crowLight, dark: crowDark,
+    number: 80, image: crowArt,
     alt: "Concept artwork: a black origami crow flying above a miniature ivory city",
     title: "Itachi’s Crow",
     event: "GPT-6 ASTRA HACKATHON / SINGAPORE",
@@ -48,7 +47,7 @@ const artworks = [
     category: "GENERATIVE AI / 2026",
   },
   {
-    number: 79, light: borneoLight, dark: borneoDark,
+    number: 79, image: borneoArt,
     alt: "Concept artwork: a timber longhouse surrounded by folded-paper forest and a cobalt river",
     title: "Long Taa Borneo Eco Stay",
     event: "SG × SWK FRIENDSHIP AI BUSINESS DESIGN HACKATHON",
@@ -59,11 +58,14 @@ const artworks = [
 ];
 const leadExhibit = artworks[0];
 const exhibitNumber = (number: number) => String(number).padStart(3, "0");
-async function responsive(src: typeof bookLight, widths: number[]) {
+async function responsive(src: ImageMetadata, widths: number[]) {
   const images = await Promise.all(widths.map(width => getImage({ src, width, format: "webp", quality: 78 })));
   return { src: images.at(-1)!.src, srcset: images.map((image, index) => `${image.src} ${widths[index]}w`).join(", ") };
 }
-const artImages = await Promise.all(artworks.map(async art => ({ ...art, lightImage: await responsive(art.light, [480, 768, 1200, 1536]), darkImage: await responsive(art.dark, [480, 768, 1200, 1536]) })));
+const artImages = await Promise.all(artworks.map(async art => ({
+  ...art,
+  responsiveImage: await responsive(art.image, [480, 768, 1200, 1536]),
+})));
 const benchLight = await responsive(workbenchLight, [400, 720, 1100]);
 const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
 ---
@@ -154,10 +156,7 @@ const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
                 aria-hidden={index > 1 && index < artImages.length - 1}
                 tabindex={index === 0 ? 0 : -1}
               >
-                <picture class="theme-picture">
-                  <source data-dark-source media="(prefers-color-scheme: dark)" srcset={art.darkImage.srcset} sizes="(max-width: 700px) 100vw, 70vw" type="image/webp" />
-                  <img class="theme-art" src={art.lightImage.src} srcset={art.lightImage.srcset} sizes="(max-width: 700px) 100vw, 70vw" width={art.light.width} height={art.light.height} alt={art.alt} draggable="false" loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : "auto"} decoding="async" />
-                </picture>
+                <img src={art.responsiveImage.src} srcset={art.responsiveImage.srcset} sizes="(max-width: 700px) 100vw, 70vw" width={art.image.width} height={art.image.height} alt={art.alt} draggable="false" loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : "auto"} decoding="async" />
               </button>
             ))}
           </div>
@@ -432,6 +431,5 @@ const benchDark = await responsive(workbenchDark, [400, 720, 1100]);
 <style>
   .theme-picture { display: contents; }
   :global([data-theme="dark"]) .adaptive-workbench { display: block !important; }
-  :global([data-theme="dark"]) .theme-art { mix-blend-mode: normal; mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent), linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent); mask-composite: intersect; }
   .attempt-tile { text-decoration: none; }
 </style>

@@ -36,8 +36,7 @@ import p34Light from '../../public/landing/assets/projects/034-lrnmate-studio-v2
 import fitstakeLight from '../../public/landing/assets/projects/082-fitstake-light-v1.png';
 import opcLight from '../../public/landing/assets/projects/083-opc-relate-light-v3.png';
 import opcDark from '../../public/landing/assets/projects/083-opc-relate-dark-v3.png';
-import serverpocalypseLight from '../../public/landing/assets/projects/084-serverpocalypse-light-v2.webp';
-import serverpocalypseDark from '../../public/landing/assets/projects/084-serverpocalypse-dark-v2.webp';
+import serverpocalypseDiorama from '../../public/landing/assets/projects/084-serverpocalypse-diorama-v3.webp';
 import p34Dark from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import p35Light from '../../public/landing/assets/projects/035-anginombak-light-v1.png';
 import p35Dark from '../../public/landing/assets/projects/035-anginombak-dark-v1.png';
@@ -140,9 +139,9 @@ export interface ProjectArt {
 
 export const projectArt: Record<number, ProjectArt> = {
   84: {
-    light: serverpocalypseLight,
-    dark: serverpocalypseDark,
-    alt: 'A cyan waveform links a microphone to a blue turret defending the server racks. Orange drones emerge from a furnace-lit stronghold across a fog-covered lane.',
+    light: serverpocalypseDiorama,
+    dark: serverpocalypseDiorama,
+    alt: 'A tabletop battlefield with blue server racks and orange drones. A cyan waveform links a miniature microphone to a blue turret.',
     caption: '“Move tower 1 right.” A voice command repositions the mobile tower to intercept the next wave.',
     model: '/landing/artifacts/serverpocalypse.js',
   },
