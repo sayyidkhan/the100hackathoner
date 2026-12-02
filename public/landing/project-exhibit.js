@@ -321,6 +321,9 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   window.addEventListener('pageshow', () => scene?.setActive(requested === '3d'));
   applyTheme();
   pauseLabel();
+  if (exhibit.dataset.number === '85' && query.get('view') === '3d') {
+    modes.find(button => button.dataset.mode === '3d').click();
+  }
   if (flythrough && query.get('view') !== 'artwork') {
     const explore = modes.find(button => button.dataset.mode === '3d');
     if (query.get('view') === '3d') {

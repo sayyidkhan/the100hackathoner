@@ -317,6 +317,8 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       scene.fog.color.setHex(palette.background);
       renderer.setClearColor(palette.background, 1);
     }
+    fill.position.set(6, 4, 3);
+    rim.position.set(2, 6, -6);
     key.color.setHex(cosmos ? 0xffd5b0 : 0xfff3de);
     fill.color.setHex(cosmos ? 0xb69aff : 0xd4deff);
     rim.color.setHex(cosmos ? 0x9a8aff : 0xfff8e8);
@@ -369,6 +371,31 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       scene.environmentIntensity = .42;
       renderer.toneMappingExposure = 1.05;
     } else { hemisphere.color.setHex(0xf8f3e9); }
+    if (currentModel?.userData.studioProfile === 'astranium') {
+      const night = currentTheme === 'dark';
+      floor.visible = false;
+      scene.background = null;
+      renderer.setClearColor(0x263626, 0);
+      contactShadow.material.opacity = night ? .25 : .19;
+      key.shadow.normalBias = .004;
+      key.shadow.bias = -.00005;
+      key.shadow.radius = 4;
+      Object.assign(key.shadow.camera, {left:-3, right:3, top:3.5, bottom:-3});
+      key.shadow.camera.updateProjectionMatrix();
+      // One soft window defines the terrain; restrained fill preserves its relief.
+      key.color.setHex(0xffefda);
+      key.position.set(-3.5, 5.5, 4);
+      key.intensity = night ? 2.8 : 3.25;
+      fill.color.setHex(0xc6dce2);
+      fill.position.set(3, 3, 5);
+      fill.intensity = night ? .46 : .62;
+      hemisphere.color.setHex(0xe7eee7);
+      hemisphere.intensity = night ? .36 : .46;
+      rim.color.setHex(0xffe7c7);
+      rim.intensity = night ? 1.55 : 1.45;
+      scene.environmentIntensity = night ? .40 : .52;
+      renderer.toneMappingExposure = night ? 1.04 : 1.10;
+    }
     if (currentModel?.userData.artifactId === 66) {
       const night = currentTheme === 'dark';
       floor.visible = false;
@@ -1118,7 +1145,12 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     const showDisplayBase = currentModel.userData.displayBase !== false;
     plinth.visible = showDisplayBase;
     if (remeasure || size.lengthSq() === 0) {
-      bounds.setFromObject(currentModel);
+      currentModel.updateWorldMatrix(true, false);
+      if (currentModel.userData.contentBounds?.isBox3) {
+        bounds.copy(currentModel.userData.contentBounds).applyMatrix4(currentModel.matrixWorld);
+      } else {
+        bounds.setFromObject(currentModel);
+      }
       if (currentModel.userData.framingBounds?.isBox3) {
         currentModel.updateWorldMatrix(true, false);
         bounds.union(currentModel.userData.framingBounds.clone().applyMatrix4(currentModel.matrixWorld));
@@ -1260,6 +1292,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     currentModel = model;
     followingPack = false;
     currentId = numericId;
+    container.dataset.artifact = String(numericId);
     displayedHealth = null;
     travel = travelGoal = startingTravel;
     model.userData.scoutRoute?.setPosition(travel);

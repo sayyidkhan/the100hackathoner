@@ -37,6 +37,7 @@ import fitstakeLight from '../../public/landing/assets/projects/082-fitstake-lig
 import opcLight from '../../public/landing/assets/projects/083-opc-relate-light-v3.png';
 import opcDark from '../../public/landing/assets/projects/083-opc-relate-dark-v3.png';
 import serverpocalypseDiorama from '../../public/landing/assets/projects/084-serverpocalypse-diorama-v3.webp';
+import astraniumGarden from '../../public/landing/assets/projects/085-astranium-garden.webp';
 import p34Dark from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import p35Light from '../../public/landing/assets/projects/035-anginombak-light-v1.png';
 import p35Dark from '../../public/landing/assets/projects/035-anginombak-dark-v1.png';
@@ -138,6 +139,13 @@ export interface ProjectArt {
 }
 
 export const projectArt: Record<number, ProjectArt> = {
+  85: {
+    light: astraniumGarden,
+    dark: astraniumGarden,
+    alt: 'A miniature moss garden on an ivory stone base, with an arched timber bridge, slate stepping stones, ferns and a tiny dewdrop.',
+    caption: 'A small forest to make your own. Ferns, moss and a timber footbridge come together in a miniature garden.',
+    model: '/landing/artifacts/astranium.js',
+  },
   84: {
     light: serverpocalypseDiorama,
     dark: serverpocalypseDiorama,

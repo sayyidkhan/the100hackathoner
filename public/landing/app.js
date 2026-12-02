@@ -130,19 +130,23 @@ async function changeView(view) {
         import("./scene.js"),
         import("./models.js"),
         import("./artifacts/serverpocalypse.js"),
-      ]).then(([{ createGalleryScene }, gallery, battlefield]) =>
-        createGalleryScene({
+        import("./artifacts/astranium.js"),
+      ]).then(async ([{ createGalleryScene }, gallery, battlefield, garden]) => {
+        await garden.prepareArtifact?.();
+        return createGalleryScene({
           canvas: $("#gallery-canvas"),
           container: $("#three-stage"),
           onError: fallback,
           theme: state.theme,
           initialProject: state.selected,
           projectIds: new Set(order),
-          artifactFactory: (THREE, number) => number === SERVERPOCALYPSE
+          artifactFactory: (THREE, number) => number === 85
+            ? garden.createArtifact(THREE)
+            : number === SERVERPOCALYPSE
             ? battlefield.createArtifact(THREE)
             : gallery.createArtifact(THREE, number),
-        }),
-      );
+        });
+      });
     }
     const readyScene = await scenePromise;
     scene = readyScene;
