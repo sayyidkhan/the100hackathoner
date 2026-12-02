@@ -22,7 +22,7 @@ const peak = Math.max(...months.map((month) => month.count), 1);
             aria-label={`${month.name}: ${month.count} hackathons`}
           />
         </span>
-        <span class="initial">{month.initial}</span>
+        <span class="initial">{month.name.slice(0, 3)}</span>
       </li>
     ))
   }
