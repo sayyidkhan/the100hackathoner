@@ -9,6 +9,15 @@ Live site: [the100hackathoner.vercel.app](https://the100hackathoner.vercel.app/)
 
 ## Getting Started
 
+Use Node.js 26.14.0 (LTS). With nvm installed, run:
+
+```bash
+nvm install
+nvm use
+```
+
+The `.nvmrc` pins the local version; `package.json` selects Node 26.x for Vercel.
+
 Install dependencies:
 
 ```bash
