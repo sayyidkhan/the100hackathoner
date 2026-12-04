@@ -11,7 +11,7 @@
     "client": null,
     "country": "Singapore",
     "location": "Mapletree Anson, 60 Anson Rd, #05-01",
-    "award": null,
+    "award": "1st Place — 4 Stripe Press Books",
     "tags": [
       "Fintech"
     ],
@@ -55,7 +55,21 @@
       "instagram": [],
       "facebook": []
     },
-    "prize": null
+    "prize": {
+      "awardSummary": "1st Place — 4 Stripe Press Books",
+      "awardType": "1st Place",
+      "additionalInfo": "Books: Where Is My Flying Car?; Boom; Working in Public; Scaling People. Sayyid kept Scaling People.",
+      "teamMembers": 4,
+      "allocation": "Per Team",
+      "cash": null,
+      "credits": null,
+      "subscriptionValue": null,
+      "subscriptionCount": null,
+      "funding": null,
+      "otherNonCashPrize": null,
+      "physicalAsset": "4 Stripe Press books (team). My share: Scaling People.",
+      "trophyCount": null
+    }
   },
   {
     "number": 84,
