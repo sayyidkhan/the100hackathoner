@@ -1,8 +1,65 @@
 [
   {
+    "number": 86,
+    "title": "E-Lunch Musk",
+    "event": "JustBuildLah with Gemini 4 for Everyone",
+    "dateLabel": "5 Dec 2026",
+    "startDate": "2026-12-05",
+    "duration": 1,
+    "durationUnit": "Day",
+    "solution": "A meal-planning and cooking assistant for solo home cooks. Plan weekly meals, generate recipes, check pantry staples against a grocery list, and cook hands-free with Gemini Live voice guidance, timers and visual references.",
+    "client": null,
+    "country": "Singapore",
+    "location": "Google Singapore",
+    "award": null,
+    "tags": [
+      "Food",
+      "Agentic AI (Voice)"
+    ],
+    "categories": [
+      "Consumer & Lifestyle",
+      "AI & Data"
+    ],
+    "themeCategories": [
+      {
+        "theme": "Agentic AI (Voice)",
+        "category": "AI & Data"
+      },
+      {
+        "theme": "Food",
+        "category": "Consumer & Lifestyle"
+      }
+    ],
+    "organizers": [
+      "65labs",
+      "Google DevSpace",
+      "Google DeepMind"
+    ],
+    "members": [
+      "Hao Ming",
+      "Sayyid",
+      "Brendan Graetz"
+    ],
+    "memberProfiles": [
+      {
+        "name": "Brendan Graetz",
+        "url": "https://www.linkedin.com/in/brendangraetz/"
+      }
+    ],
+    "githubUrl": "https://github.com/sayyidkhan/elunch-musk",
+    "projectUrl": "https://elunch-musk.cloud.run/",
+    "eventUrl": "https://luma.com/6k3jow8e?tk=hGPSRv",
+    "socialLinks": {
+      "linkedin": [],
+      "instagram": [],
+      "facebook": []
+    },
+    "prize": null
+  },
+  {
     "number": 85,
     "title": "Astranium",
-    "event": "Hack the Halls: Stripe Connect",
+    "event": "Hack the Halls: Stripe Connect 2026",
     "dateLabel": "28 Nov – 3 Dec 2026",
     "startDate": "2026-11-28",
     "duration": 6,
