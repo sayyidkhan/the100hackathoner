@@ -1,0 +1,20 @@
+{
+  "creator": "PrintedReality",
+  "source": "https://pinshape.com/items/50171",
+  "license": "CC-BY-4.0",
+  "downloaded": "2026-12-08",
+  "files": {
+    "Musk.obj": {
+      "sha256": "94a2d047e0850bd5446c7db817717676aa8cb5a7d7fd47b19988dafba0dee84c",
+      "bytes": 90799075
+    },
+    "Musk.mtl": {
+      "sha256": "fbdd0ccac96b3cca346807fc0c1417820746b364ee0d6103c7b66fd640d60673",
+      "bytes": 202
+    },
+    "Musk.png": {
+      "sha256": "9b049d7239da26e518d60eb6b57d516d5c35a4459934855f82b3f1b76a6e1642",
+      "bytes": 2747002
+    }
+  }
+}

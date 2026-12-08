@@ -45,3 +45,16 @@ coverage/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# E-Lunch Musk: retain the current editable scene and licensed source data.
+# Drafts, duplicate exports, fitting intermediates and browser captures stay local.
+/output/elunch-musk/*
+!/output/elunch-musk/rebuild/
+/output/elunch-musk/rebuild/*
+!/output/elunch-musk/rebuild/source/
+!/output/elunch-musk/rebuild/elunch-chef-scene.blend
+!/output/elunch-musk/rebuild/scene.png
+!/output/elunch-musk/rebuild/portrait.png
+!/output/elunch-musk/rebuild/profile.png
+!/output/elunch-musk/rebuild/clay-portrait.png
+/output/elunch-musk/rebuild/source/printed-reality/Musk.obj

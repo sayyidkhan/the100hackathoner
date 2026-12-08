@@ -1,5 +1,13 @@
 for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
-  if (!exhibit.dataset.model) continue;
+  if (!exhibit.dataset.model) {
+    const applyArtworkTheme = () => {
+      const source = exhibit.querySelector('[data-dark-art]');
+      if (source) source.media = document.documentElement.dataset.theme === 'dark' ? 'all' : 'not all';
+    };
+    document.addEventListener('site:theme-change', applyArtworkTheme);
+    applyArtworkTheme();
+    continue;
+  }
   const artwork = exhibit.querySelector('[data-art]');
   const stage = exhibit.querySelector('[data-scene]');
   const controls = exhibit.querySelector('[data-controls]');
@@ -321,7 +329,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   window.addEventListener('pageshow', () => scene?.setActive(requested === '3d'));
   applyTheme();
   pauseLabel();
-  if (exhibit.dataset.number === '85' && query.get('view') === '3d') {
+  if (['85', '86'].includes(exhibit.dataset.number) && query.get('view') === '3d') {
     modes.find(button => button.dataset.mode === '3d').click();
   }
   if (flythrough && query.get('view') !== 'artwork') {

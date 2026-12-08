@@ -194,7 +194,7 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
     <div class="exhibit-controls" data-controls hidden>
       <span>{isBattlefield ? 'Scroll to scout · Drag to orbit · Select the enemy base to counterattack' : number === 49 ? 'Drag bunny to lift · Release to drop · Space + arrows also work' : 'Drag to rotate · Arrow keys to turn'}</span>
       {isBattlefield && <button type="button" data-step-battle hidden>Advance battle 5 s</button>}
-      {[1, 2, 9, 13, 14, 15, 17, 18, 20, 21, 22, 23, 24, 25, 29, 35, 81, 84, 85].includes(number) && <><button type="button" data-zoom="0.8" aria-label="Zoom out" disabled>−</button><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button></>}
+      {[1, 2, 9, 13, 14, 15, 17, 18, 20, 21, 22, 23, 24, 25, 29, 35, 81, 84, 85, 86].includes(number) && <><button type="button" data-zoom="0.8" aria-label="Zoom out" disabled>−</button><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button></>}
       <button type="button" data-reset>{number === 49 ? 'Reset meadow' : number === 29 ? 'Replay route' : 'Reset view'}</button>
       {number === 83 && <button type="button" data-replay>Replay animation</button>}
       <button type="button" data-pause aria-pressed="false">Pause motion</button>
@@ -299,7 +299,7 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
     </figcaption> : number === 72 ? <figcaption class="cosmic-caption">
       <div><span class="cosmic-eyebrow">THE JOURNEY</span><p>{art.caption}</p><small>AI-painted realms, unexpected doorways, and a small traveller finding where they belong.</small></div>
       <div class="cosmic-facts"><span><b>10</b>realm families</span><span><b>03</b>home echoes</span><span><b>01</b>way home</span></div>
-    </figcaption> : <figcaption>{art.caption}<small>{!art.model ? 'Concept artwork inspired by the original hackathon prototype.' : isScaleup ? 'Concept artwork and interactive 3D interpretation of three evolving hackathon builds.' : number === 23 ? 'Animated concept: detection at the property → location alert → owner notified.' : number === 24 ? 'Animated concept: count footfall → compare A, B and C → select a site → propose the gym. Sample figures are illustrative.' : number === 41 ? 'Campaign creative, a compelling invitation, and a reason to show up. Inspired by the NAS.IO hackathon build.' : number === 45 ? 'Inspired by the vibe-coding assessment demo. The dial is illustrative, not a live assessment result.' : 'Concept artwork and a 3D interpretation of the project.'}</small>{[4, 6].includes(number) && <small><a href={number === 4 ? '/hackathons/6/' : '/hackathons/4/'}>{number === 4 ? 'See the evolution: Social Capital Asia 2.0 →' : '← See where it began: Social Capital Asia 1.0'}</a></small>}</figcaption>}
+    </figcaption> : <figcaption>{art.caption}<small>{!art.model ? 'Concept artwork inspired by the original hackathon prototype.' : isScaleup ? 'Concept artwork and interactive 3D interpretation of three evolving hackathon builds.' : number === 23 ? 'Animated concept: detection at the property → location alert → owner notified.' : number === 24 ? 'Animated concept: count footfall → compare A, B and C → select a site → propose the gym. Sample figures are illustrative.' : number === 41 ? 'Campaign creative, a compelling invitation, and a reason to show up. Inspired by the NAS.IO hackathon build.' : number === 45 ? 'Inspired by the vibe-coding assessment demo. The dial is illustrative, not a live assessment result.' : 'Concept artwork and a 3D interpretation of the project.'}</small>{number === 86 && <small>Portrait adapted from <a href="https://pinshape.com/items/50171" target="_blank" rel="noopener noreferrer">Elon Musk bust by PrintedReality</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</small>}{[4, 6].includes(number) && <small><a href={number === 4 ? '/hackathons/6/' : '/hackathons/4/'}>{number === 4 ? 'See the evolution: Social Capital Asia 2.0 →' : '← See where it began: Social Capital Asia 1.0'}</a></small>}</figcaption>}
   </figure>
   <p class="exhibit-status" role="status" data-status></p>
 </section>
@@ -487,6 +487,7 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
   button:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
   figure { margin: 0; }
   .exhibit-art, .exhibit-scene { aspect-ratio: 3 / 2; background: var(--bg); }
+  .project-exhibit[data-number='86'] .exhibit-art, .project-exhibit[data-number='86'] .exhibit-scene { aspect-ratio: 43 / 24; }
   /* A quiet phase caption stays attached to the interactive scene. */
   .exhibit-scene { position: relative; }
   /* Keep this wide research desk readable instead of letterboxing it in a square. */

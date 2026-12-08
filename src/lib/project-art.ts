@@ -38,6 +38,8 @@ import opcLight from '../../public/landing/assets/projects/083-opc-relate-light-
 import opcDark from '../../public/landing/assets/projects/083-opc-relate-dark-v3.png';
 import serverpocalypseDiorama from '../../public/landing/assets/projects/084-serverpocalypse-diorama-v3.webp';
 import astraniumGarden from '../../public/landing/assets/projects/085-astranium-garden.webp';
+import elunchChefLight from '../../public/landing/assets/projects/086-elunch-musk-chef-light-v2.png';
+import elunchChefDark from '../../public/landing/assets/projects/086-elunch-musk-chef-dark-v2.png';
 import p34Dark from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import p35Light from '../../public/landing/assets/projects/035-anginombak-light-v1.png';
 import p35Dark from '../../public/landing/assets/projects/035-anginombak-dark-v1.png';
@@ -139,6 +141,13 @@ export interface ProjectArt {
 }
 
 export const projectArt: Record<number, ProjectArt> = {
+  86: {
+    light: elunchChefLight,
+    dark: elunchChefDark,
+    alt: 'AI-generated Elon Musk wearing a chef hat and apron, presenting chicken, rice and broccoli in a lunch container, with three more portions on the kitchen counter.',
+    caption: 'Meal prep like a Trillionaire. The Elon-as-chef artwork from E-Lunch Musk’s original landing page.',
+    model: '/landing/artifacts/elunch-musk.js',
+  },
   85: {
     light: astraniumGarden,
     dark: astraniumGarden,

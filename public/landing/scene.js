@@ -961,6 +961,17 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3 });
       key.shadow.camera.updateProjectionMatrix();
     }
+    if (currentModel?.userData.studioProfile === 'elunch') {
+      const night = currentTheme === 'dark';
+      hemisphere.color.setHex(0xfff6e7); hemisphere.groundColor.setHex(0x82776b);
+      hemisphere.intensity = night ? .85 : 1.15;
+      key.color.setHex(0xfff1d9); key.position.set(-4, 6, 6); key.intensity = night ? 1.65 : 1.30;
+      fill.color.setHex(night ? 0xabcbd1 : 0xfff4e3); fill.position.set(5, 4, 6); fill.intensity = night ? .85 : 1.15;
+      rim.color.setHex(night ? 0x94c8cf : 0xffeccb); rim.position.set(3, 6, -3); rim.intensity = night ? 1.2 : .7;
+      scene.environmentIntensity = .5; renderer.toneMappingExposure = night ? .98 : .94;
+      key.shadow.normalBias = .006; key.shadow.bias = -.00008; key.shadow.radius = 10;
+      Object.assign(key.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4 }); key.shadow.camera.updateProjectionMatrix();
+    }
     if (currentModel?.userData.studioProfile === 'fitstake') {
       hemisphere.intensity = .7;
       key.intensity = 2.6;
