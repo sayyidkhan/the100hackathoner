@@ -1,5 +1,61 @@
 [
   {
+    "number": 87,
+    "title": "Reminiscence Engine",
+    "event": "Supabase Builder Day x Codex Community x Stripe: Singapore",
+    "dateLabel": "10 Dec 2026",
+    "startDate": "2026-12-10",
+    "duration": 90,
+    "durationUnit": "Minutes",
+    "solution": "An AI campaign planner for local merchants. Browse nostalgic trends, draft an in-store challenge and reward, and compare daily sales against a baseline.",
+    "client": null,
+    "country": "Singapore",
+    "location": "Lorong AI @ One-North",
+    "award": null,
+    "tags": [
+      "Data Analytics",
+      "Agentic AI",
+      "Micro Business"
+    ],
+    "categories": [
+      "AI & Data",
+      "Finance & Commerce"
+    ],
+    "themeCategories": [
+      {
+        "theme": "Agentic AI",
+        "category": "AI & Data"
+      },
+      {
+        "theme": "Data Analytics",
+        "category": "AI & Data"
+      },
+      {
+        "theme": "Micro Business",
+        "category": "Finance & Commerce"
+      }
+    ],
+    "organizers": [
+      "Supabase Community Events"
+    ],
+    "members": [
+      "Sayyid"
+    ],
+    "githubUrl": "https://github.com/sayyidkhan/reminiscence-engine",
+    "projectUrl": "https://reminiscence-engine.vercel.app/",
+    "eventUrl": "https://luma.com/supabase-builder-day-singapore?tk=XujTkM",
+    "socialLinks": {
+      "linkedin": [
+        "https://www.linkedin.com/feed/update/urn:li:activity:7536808189292335104/"
+      ],
+      "instagram": [
+        "https://www.instagram.com/p/DgxbWrBnckZ/?img_index=1"
+      ],
+      "facebook": []
+    },
+    "prize": null
+  },
+  {
     "number": 86,
     "title": "E-Lunch Musk",
     "event": "JustBuildLah with Gemini 4 for Everyone",
