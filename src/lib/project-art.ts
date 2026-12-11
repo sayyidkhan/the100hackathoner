@@ -40,6 +40,7 @@ import serverpocalypseDiorama from '../../public/landing/assets/projects/084-ser
 import astraniumGarden from '../../public/landing/assets/projects/085-astranium-garden.webp';
 import elunchChefLight from '../../public/landing/assets/projects/086-elunch-musk-chef-light-v2.png';
 import elunchChefDark from '../../public/landing/assets/projects/086-elunch-musk-chef-dark-v2.png';
+import reminiscenceArt from '../../public/landing/assets/projects/087-bottle-flip-craze-analytics.webp';
 import p34Dark from '../../public/landing/assets/projects/034-lrnmate-studio-v2.png';
 import p35Light from '../../public/landing/assets/projects/035-anginombak-light-v1.png';
 import p35Dark from '../../public/landing/assets/projects/035-anginombak-dark-v1.png';
@@ -141,6 +142,12 @@ export interface ProjectArt {
 }
 
 export const projectArt: Record<number, ProjectArt> = {
+  87: {
+    light: reminiscenceArt,
+    dark: reminiscenceArt,
+    alt: 'A student flicks a bottle, a friend films its turn, and the group cheers when it lands upright. A chart shows worldwide English Wikipedia views rising 31.1%, from 4,641 in September–November 2025 to 6,085 in the same months of 2026. The café tracks visits, sales and snack costs.',
+    caption: 'Reminiscence Engine uses renewed interest in the 2016 craze as a starting point for a sample kopitiam challenge. The café compares visits and sales against a weekday baseline and tracks the cost of snack rewards.',
+  },
   86: {
     light: elunchChefLight,
     dark: elunchChefDark,
