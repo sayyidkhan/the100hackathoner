@@ -64,3 +64,7 @@ Rejected drafts, intermediate fitting outputs, browser screenshots and the dupli
 The chef wears charcoal trousers fitted to the posed MakeHuman hips and legs, with two closed kitchen clogs on the oak plinth. The lower cabinets extend to the lowered floor, leaving a clear aisle behind the island. Rotating toward either end widens the framing to include the shoes. Reset view restores the closer front composition of the chef presenting the meal.
 
 The rear wall, shelves and oven form a separate run from the island. The counter, hob and prepared portions move together so the standing chef can hold the fourth tray over the work surface without his apron entering its edge. Clearance checks run against the packed triangles used by the browser.
+
+## Rear kitchen details
+
+The original light and dark artwork guide the rear counter layout. A black kettle and wire-clasp pantry jar sit to the left, with a pepper mill and knife block beside the oven. The lower oak shelf has a stoppered bottle and dark bowl. The upper shelf stays empty. The 3D viewer uses a transparent material for the glass jar and bottle. The chef, his serving pose and the four meals retain their placement.

@@ -85,9 +85,13 @@ test('the packed furniture leaves working space behind and in front of the chef'
   const cabinets = box('cabinet');
   const shelves = box('oak', p => p.y > 2.8);
   const wall = box('wall');
+  const rearCabinets = box('rear-cabinet');
+  const pantryGlass = box('vessel-glass');
+  const rearCounter = box('counter', p => p.x < -2.9 && p.z < -1);
+  assert.ok(box('shirt').min.z - rearCounter.max.z > .7, 'clear aisle at the rear worktop');
   assert.ok(slab.min.z - wall.max.z > 3, 'room between worktop and rear wall');
 
-  const obstacles = [slab, cabinets, wall, shelves].map(b => b.clone().expandByScalar(.20));
+  const obstacles = [slab, cabinets, wall, shelves, rearCounter, rearCabinets, pantryGlass].map(b => b.clone().expandByScalar(.20));
   const tri = new T.Triangle();
   for (const name of ['skin', 'portrait', 'shirt', 'apron', 'white', 'trousers', 'clogs', 'outsole']) {
     const { attributes: { position }, index } = geometry(name);
@@ -95,7 +99,7 @@ test('the packed furniture leaves working space behind and in front of the chef'
       tri.a.fromBufferAttribute(position, index.getX(i));
       tri.b.fromBufferAttribute(position, index.getX(i + 1));
       tri.c.fromBufferAttribute(position, index.getX(i + 2));
-      // White also contains the ceramics, and apron shares a finish with the utensil crock.
+      // White also contains the ceramics, and apron shares a finish with the shelf bowl.
       if (name === 'white' && (tri.a.y < 3 || Math.abs(tri.a.x) > 1)) continue;
       if (name === 'apron' && Math.abs(tri.a.x) > 1) continue;
       assert.ok(obstacles.every(b => !b.intersectsTriangle(tri)), name + ' needs clearance');
@@ -104,6 +108,18 @@ test('the packed furniture leaves working space behind and in front of the chef'
   // Even in profile the shelves should read as being behind the figure.
   assert.ok(box('shirt').min.z - shelves.max.z > .8);
   assert.ok(cabinets.min.z - box('outsole').max.z > .5);
+});
+
+test('the back counter carries the original artwork’s pantry and appliance details', () => {
+  const model = createArtifact(T);
+  const objects = new Set(model.userData.nativeObjects);
+  for (const name of [
+    'Rear worktop', 'Electric kettle', 'Kettle loop handle', 'Clasp pantry jar',
+    'Stoppered shelf bottle', 'Hollow ceramic bowl', 'Pepper mill', 'Knife block',
+  ]) assert.ok(objects.has(name), name);
+  const glass = model.getObjectByName('elunch-vessel-glass');
+  assert.ok(glass.material.transparent && !glass.material.depthWrite);
+  assert.equal(glass.material.transmission, 0);
 });
 
 test('painted anatomical skin receives its albedo once, without a second tint', () => {

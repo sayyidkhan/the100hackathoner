@@ -1420,7 +1420,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
 
   function setStoryStep(index) {
     guidedCamera = true;
-    currentModel?.userData.setStep?.(index, elapsed);
+    currentModel?.userData.setStep?.(index, elapsed, paused || reducedMotion.matches);
     requestFrame();
   }
 

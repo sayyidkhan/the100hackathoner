@@ -143,6 +143,7 @@ export interface ProjectArt {
 
 export const projectArt: Record<number, ProjectArt> = {
   87: {
+    model: '/landing/artifacts/reminiscence-engine.js',
     light: reminiscenceArt,
     dark: reminiscenceArt,
     alt: 'A student flicks a bottle, a friend films its turn, and the group cheers when it lands upright. A chart shows worldwide English Wikipedia views rising 31.1%, from 4,641 in September–November 2025 to 6,085 in the same months of 2026. The café tracks visits, sales and snack costs.',

@@ -66,6 +66,15 @@ export function createArtifact(T) {
       specularIntensity: ['eye', 'iris', 'pupil'].includes(part.name) ? .55 : part.name === 'skin' ? .15 : .3,
       side: ['shirt', 'apron', 'hair'].includes(part.name) ? T.DoubleSide : T.FrontSide,
     });
+    // Thin pantry glass uses one transparent pass, so it needs no refraction render target.
+    const glassVessel = part.name === 'vessel-glass';
+    if (glassVessel) {
+      material.transparent = true;
+      material.opacity = .42;
+      material.color.setHex(0xbcc6b8);
+      material.depthWrite = false;
+      material.specularIntensity = .9;
+    }
     if (part.texture) {
       const map = new T.Texture(portraitImage);
       map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
@@ -86,6 +95,7 @@ export function createArtifact(T) {
       material.bumpScale = cloth ? .0015 : .001;
     }
     const object = new T.Mesh(geometry, material);
+    if (glassVessel) object.userData.noShadow = true;
     object.name = `elunch-${part.name}`;
     if (part.head) object.position.fromArray(elunchScene.headOrigin);
     object.castShadow = object.receiveShadow = true;
@@ -140,8 +150,10 @@ export function createArtifact(T) {
     setTheme(theme) {
       for (const [name, material] of surfaces) material.color.copy(originalColors.get(name));
       if (theme === 'dark') {
-        surfaces.get('wall')?.color.setHex(0x55554c);
+        surfaces.get('wall')?.color.setHex(0x414746);
+        surfaces.get('counter')?.color.setHex(0x68685c);
         surfaces.get('cabinet')?.color.setHex(0x65655b);
+        surfaces.get('rear-cabinet')?.color.setHex(0x65655b);
         surfaces.get('tile')?.color.setHex(0x777366);
       }
     },

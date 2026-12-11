@@ -372,10 +372,63 @@ island_run.extend(parts[first_island:])
 first_rear=len(parts)
 # The original kitchen uses a continuous limestone backsplash.
 box('Limestone backsplash',(0,2.20,-1.37),(5.75,.80,.025),'tile',.01)
+# The original light and dark artwork show the same sparse rear worktop:
+# flat cabinet fronts, a kettle, a clasp jar, a mill and a small knife block.
+material('rear-cabinet','E6DBC4',.73)
+material('vessel-glass','ECEADF',.14)
+glaze=M['vessel-glass'].node_tree.nodes.get('Principled BSDF')
+glaze.inputs['Transmission Weight'].default_value=.94
+glaze.inputs['IOR'].default_value=1.45
+material('jar-fill','E5D6B7',.88)
+material('kettle','252927',.29,.22)
+def turned(name,x,y,z,profile,mat,n=24):
+    # Profile runs from base to lip. Cap both ends and keep the silhouette
+    # smooth without adding subdivision to each jar and appliance.
+    vs=[];fs=[]
+    for k,(h,r) in enumerate(profile):
+        for j in range(n):
+            a=2*math.pi*j/n;vs.append((x+r*math.cos(a),y+h,z+r*math.sin(a)))
+            if k:
+                i=k*n+j;t=k*n+(j+1)%n;fs.append((i-n,i,t,t-n))
+    fs+=[tuple(range(n)),tuple(reversed(range((len(profile)-1)*n,len(profile)*n)))]
+    return mesh(name,vs,fs,mat)
+
+# Leave the rear of the aisle open below the slight worktop overhang.
+box('Rear worktop',(-.545,1.77,-1.035),(4.89,.08,.73),'counter',.012)
+box('Rear cabinet plinth',(-.545,sole_y+.08,-1.08),(4.75,.16,.52),'rear-cabinet',.015)
+base=sole_y+.15;top=1.73
+box('Rear cabinet carcass',(-.545,(base+top)/2,-1.07),(4.84,top-base,.63),'rear-cabinet',.008)
+for j in range(5):
+    box('Handleless rear door',(-2.47+j*.965,(base+top)/2,-.736),(.947,top-base-.035,.048),'rear-cabinet',.009)
 for y in (2.97,3.69):
     box('Oak floating shelf',(-1.91,y,-1.24),(1.62,.065,.39),'oak',.018)
-    cylinder('Ceramic canister',(-2.36,y+.17,-1.18),.115,.26,'white')
-    cylinder('Canister lid',(-2.36,y+.31,-1.18),.121,.025,'oak')
+turned('Stoppered shelf bottle',-2.33,3.003,-1.21,[(0,.083),(.018,.092),(.23,.092),(.277,.052),(.37,.044),(.385,.053)],'vessel-glass')
+turned('Bottle cork',-2.33,3.38,-1.21,[(0,.042),(.055,.052)],'oak')
+
+worktop_y=1.81
+kx,kz=-2.60,-1.04
+turned('Electric kettle',kx,worktop_y,kz,[(0,.165),(.025,.193),(.065,.199),(.13,.191),(.34,.158),(.43,.128),(.46,.12)],'kettle')
+turned('Kettle lid',kx,worktop_y,kz,[(.457,.123),(.473,.115),(.487,.072)],'black')
+turned('Kettle lid knob',kx,worktop_y,kz,[(.485,.031),(.513,.041)],'black')
+tube('Kettle loop handle',[(kx+.122,2.225,kz),(kx+.245,2.22,kz),(kx+.278,2.10,kz),(kx+.26,1.981,kz),(kx+.172,1.958,kz)],.029,'kettle')
+# Spout rises from the shoulder on the opposite side of the handle.
+spout=turned('Kettle pouring lip',0,0,0,[(0,.08),(.07,.071),(.14,.048)],'kettle')
+spout.location=(kx-.11,2.114,kz);spout.rotation_euler.z=.70
+turned('Kettle steel foot',kx,worktop_y,kz,[(.027,.195),(.042,.196)],'metal')
+
+jx,jz=-1.62,-.94
+turned('Clasp pantry jar',jx,worktop_y,jz,[(0,.12),(.02,.145),(.32,.145),(.35,.13),(.38,.129)],'vessel-glass')
+turned('Dry pantry contents',jx,worktop_y,jz,[(.018,.119),(.038,.132),(.247,.132),(.26,.092)],'jar-fill')
+turned('Jar glass lid',jx,worktop_y,jz,[(.374,.127),(.389,.143),(.411,.135),(.42,.108)],'vessel-glass')
+turned('Jar retaining wire',jx,worktop_y,jz,[(.341,.137),(.355,.137)],'metal')
+tube('Jar clasp',[(jx-.041,2.18,jz+.133),(jx-.040,2.112,jz+.158),(jx+.040,2.112,jz+.158),(jx+.041,2.18,jz+.133)],.007,'metal')
+
+turned('Pepper mill',1.12,worktop_y,-1.01,[(0,.085),(.025,.099),(.15,.088),(.29,.066),(.34,.083),(.367,.088),(.40,.066),(.41,.035)],'black')
+turned('Mill adjustment screw',1.12,worktop_y,-1.01,[(.41,.018),(.428,.019)],'metal')
+box('Knife block', (1.53,2.0,-1.015),(.32,.38,.25),'kettle',.019)
+for j in range(3):
+    handle=box('Seated knife handle',(1.424+j*.101,2.26+j*.017,-1.015),(.047,.209+j*.033,.059),'black',.014)
+    handle.rotation_euler.z=.12-.10*j
 # A hollow bowl, with a visible interior and rolled lip.
 bv=[];bf=[]
 for k,(radius,y) in enumerate([(.10,3.005),(.15,3.02),(.23,3.12),(.235,3.14),(.215,3.14),(.20,3.12),(.08,3.035)]):
@@ -397,8 +450,6 @@ box('Induction hob',(2.17,1.845,.64),(1.05,.028,1.06),'black',.025)
 for z in (.34,.91):
     pts=[(2.17+.20*math.cos(i*math.pi/16),1.865,z+.20*math.sin(i*math.pi/16)) for i in range(33)]
     tube('Hob ring',pts,.003,'metal')
-cylinder('Utensil crock',(1.56,2.00,-.25),.11,.32,'apron')
-for i in range(4):tube('Utensil',[(1.50+i*.04,2.02,-.25),(1.48+i*.05,2.45-i*.035,-.25)],.009,'oak')
 island_run.extend(parts[first_props:])
 # Four complete lunch boxes, modelled as hollow vessels, food inset below rim.
 def meal(name,center,scale=1):
