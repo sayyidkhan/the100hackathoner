@@ -80,7 +80,7 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
     <div><p class="cosmic-eyebrow"><span></span> AN INTERACTIVE STORYWORLD · 072</p>
     <h2>Lost between <em>worlds.</em></h2>
     <p class="cosmic-description">A little traveller. An impossible universe.<br />Three echoes to remember the way home.</p></div>
-    {projectUrl && <a class="cosmic-launch" href={projectUrl} target="_blank" rel="noopener noreferrer">Play the game <span aria-hidden="true">↗</span></a>}
+    {projectUrl && <a class="exhibit-launch" href={projectUrl} target="_blank" rel="noopener noreferrer">Play the game <span aria-hidden="true">↗</span></a>}
   </header>}
   {number === 75 && <header class="atlas-intro">
     <div><p class="atlas-eyebrow"><span></span> BUZO ATLAS · THE CULTURE ECONOMY · 075</p>
@@ -91,7 +91,10 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
   <div class="exhibit-toolbar">
     <p>{number === 87 ? 'THE 2016 BOTTLE-FLIP CHALLENGE' : isBattlefield ? 'SERVERPOCALYPSE' : isScaleup ? 'THE SAME IDEA, EXPANDING' : number === 41 ? 'PROMPT ALCHEMIST · THE INVITATION STUDIO' : number === 45 ? 'ASTERIX · THE VIBE CHECK CONSOLE' : number === 13 ? 'LIFE-WORTH · MAKE TIME VISIBLE' : number === 14 ? 'SMART FOOD BRIDGE · FIND YOUR FOOD' : number === 15 ? 'WEATHER GURU · FROM RAINFALL TO FORESIGHT' : number === 17 ? 'GOLD IGLOO · PRINCIPLES MEET PURPOSE' : number === 24 ? 'MYNEXTGYM · LOCATION INTELLIGENCE' : number === 63 ? 'INSIDE THE DATA CENTER EMPIRE' : number === 75 ? 'THE LIVING CULTURAL ATLAS' : number === 70 ? 'THE OPPORTUNITY ATLAS' : number === 72 ? 'EXPLORE THE THRESHOLD' : number === 69 ? 'INSIDE THE LITTLE SHOP' : 'THE PROJECT, REIMAGINED'}</p>
     <div class="exhibit-actions">
-      {number === 72 && projectUrl && <a class="cosmic-launch cosmic-toolbar-launch" href={projectUrl} target="_blank" rel="noopener noreferrer" aria-label="Open Alien Homecoming app (opens in a new tab)">Open app <span aria-hidden="true">↗</span></a>}
+      {(number === 72 || number === 86) && projectUrl && (
+        <a class="exhibit-launch exhibit-toolbar-launch" href={projectUrl} target="_blank" rel="noopener noreferrer"
+          aria-label={`Open ${title} app (opens in a new tab)`}>Open app <span aria-hidden="true">↗</span></a>
+      )}
       {hasLabels && <button type="button" data-toggle-labels aria-expanded={number === 75 ? 'false' : 'true'}>{number === 75 ? 'Show labels' : 'Hide labels'}</button>}
     {art.model && <div role="group" aria-label="Display mode" class="exhibit-modes">
       <button type="button" data-mode="artwork" aria-pressed="true">Artwork</button>
@@ -437,10 +440,10 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
   .cosmic-intro h2 { font: 500 clamp(32px, 5vw, 58px)/1.1 Georgia, serif; letter-spacing: -.04em; margin: 17px 0; }
   .cosmic-intro h2 em { color: #d1b7e9; font-weight: 400; }
   .cosmic-description { font-size: 13px; line-height: 1.65; color: #b8a9cb; margin: 0; }
-  .cosmic-launch { flex-shrink: 0; display: inline-flex; gap: 25px; align-items: center; color: #24152f; background: #edcfaa; padding: 13px 19px; text-decoration: none; border-radius: 30px; font-size: 12px; box-shadow: 0 0 30px #f8b86a17; }
-  .cosmic-launch:hover { background: #ffe4c3; }
-  .cosmic-launch:focus-visible { outline: 2px solid #f6d49d; outline-offset: 4px; }
-  .cosmic-toolbar-launch { gap: 10px; padding: 10px 15px; font-size: 11px; white-space: nowrap; }
+  .exhibit-launch { flex-shrink: 0; display: inline-flex; gap: 25px; align-items: center; color: #24152f; background: #edcfaa; padding: 13px 19px; text-decoration: none; border-radius: 30px; font-size: 12px; box-shadow: 0 0 30px #f8b86a17; }
+  .exhibit-launch:hover { background: #ffe4c3; }
+  .exhibit-launch:focus-visible { outline: 2px solid #f6d49d; outline-offset: 4px; }
+  .exhibit-toolbar-launch { gap: 10px; padding: 10px 15px; font-size: 11px; white-space: nowrap; }
   .project-exhibit[data-number='72'] .exhibit-toolbar { padding: 13px 28px; background: #ffffff03; }
   .project-exhibit[data-number='72'] .exhibit-toolbar p { color: #9d8bac; font-size: 9px; letter-spacing: .12em; }
   .project-exhibit[data-number='72'] .exhibit-modes { background: #080610; border: 1px solid #bda6f020; border-radius: 30px; padding: 3px; }
@@ -488,6 +491,22 @@ const [light, dark] = await Promise.all([variants(art.light), variants(art.dark)
   figure { margin: 0; }
   .exhibit-art, .exhibit-scene { aspect-ratio: 3 / 2; background: var(--bg); }
   .project-exhibit[data-number='86'] .exhibit-art, .project-exhibit[data-number='86'] .exhibit-scene { aspect-ratio: 43 / 24; }
+  .project-exhibit[data-number='86'] figure { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .project-exhibit[data-number='86'] :is(.exhibit-art, .exhibit-scene) { grid-area: 1 / 1; width: 100%; }
+  .project-exhibit[data-number='86'] .exhibit-art {
+    z-index: 1; pointer-events: none; transition: opacity 260ms ease-out;
+  }
+  .project-exhibit[data-show-kitchen='true'] .exhibit-art { opacity: 0; }
+  .project-exhibit[data-number='86'] [data-mode][aria-busy='true']::before {
+    content: ''; display: inline-block; width: .65em; height: .65em; margin-right: .45em;
+    border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: kitchen-loading 750ms linear infinite;
+  }
+  @keyframes kitchen-loading { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) {
+    .project-exhibit[data-number='86'] .exhibit-art { transition: none; }
+    .project-exhibit[data-number='86'] [data-mode][aria-busy='true']::before { animation: none; }
+  }
   /* A quiet phase caption stays attached to the interactive scene. */
   .exhibit-scene { position: relative; }
   /* Keep this wide research desk readable instead of letterboxing it in a square. */

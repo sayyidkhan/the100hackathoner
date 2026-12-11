@@ -239,9 +239,19 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
     pause.setAttribute('aria-pressed', String(paused));
     scene?.setPaused(paused);
   }
+  const kitchen = exhibit.dataset.number === '86';
+  let rendered = false;
   function display(mode) {
-    artwork.hidden = mode !== 'artwork';
-    stage.hidden = mode !== '3d';
+    if (kitchen) {
+      // The artwork holds the layout while WebGL draws underneath the transition.
+      stage.hidden = !scene || failed;
+      stage.inert = mode !== '3d';
+      artwork.inert = mode === '3d' && rendered;
+      exhibit.dataset.showKitchen = String(artwork.inert);
+    } else {
+      artwork.hidden = mode !== 'artwork';
+      stage.hidden = mode !== '3d';
+    }
     controls.hidden = mode !== '3d';
     if (walkthrough) walkthrough.hidden = mode !== '3d';
     modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
@@ -252,6 +262,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
     requested = 'artwork';
     const focused = stage.contains(document.activeElement);
     display('artwork');
+    modes[1].removeAttribute('aria-busy');
     scene?.dispose();
     scene = undefined;
     status.textContent = '3D is unavailable in this browser. You can still explore the artwork.';
@@ -263,31 +274,47 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
     requested = button.dataset.mode;
     if (requested === 'artwork') {
       introPending = false;
+      if (!failed) {
+        status.textContent = '';
+        modes[1].removeAttribute('aria-busy');
+      }
       display('artwork');
       return;
     }
     if (failed) { fallback(); return; }
     if (!scene) {
+      if (kitchen) modes.forEach(mode => mode.setAttribute('aria-pressed', String(mode === button)));
       status.textContent = 'Opening the 3D exhibit…';
       button.setAttribute('aria-busy', 'true');
       try {
         loading ??= Promise.all([import('./scene.js'), import(exhibit.dataset.model)]).then(async ([renderer, artifact]) => {
           await artifact.prepareArtifact?.();
-          return renderer.createGalleryScene({
+          return [renderer, artifact];
+        });
+        const [renderer, artifact] = await loading;
+        if (requested !== '3d' || failed) return;
+        // Give WebGL its final drawable size before allocating the first frame.
+        if (kitchen) stage.hidden = false;
+        scene ??= renderer.createGalleryScene({
+          onFirstFrame: kitchen ? () => {
+            rendered = true;
+            exhibit.dataset.showKitchen = String(requested === '3d');
+            artwork.inert = requested === '3d';
+            button.removeAttribute('aria-busy');
+            status.textContent = '';
+          } : undefined,
           canvas: stage.querySelector('canvas'), container: stage, theme: theme(),
           initialProject: Number(exhibit.dataset.number), projectIds: new Set([Number(exhibit.dataset.number)]),
           initialTravel: Number(startingStop?.dataset.travelStop ?? 0),
           onEnemyBaseSelect: selectEnemyBase, onCounterattackChange: showCounterattack,
           artifactFactory: artifact.createArtifact, onError: fallback, onStoryChange: showStory, onAnnotations: placeDivisions, onTravelChange: showTravel, onFlythroughChange: showFlythrough, onDamageChange: showDamage,
         });
-        });
-        scene = await loading;
         if (failed) { scene.dispose(); scene = undefined; return; }
         applyTheme();
         pauseLabel();
-        status.textContent = '';
+        if (!kitchen) status.textContent = '';
       } catch (error) { console.warn('Project exhibit failed to open:', error); fallback(); return; }
-      finally { button.removeAttribute('aria-busy'); }
+      finally { if (!kitchen || failed) button.removeAttribute('aria-busy'); }
     }
     display(requested);
     if (introPending && requested === '3d') {

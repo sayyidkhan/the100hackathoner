@@ -5,7 +5,7 @@ Hackathon #086 retains the original landing-page images for its Artwork view. Th
 ## Current implementation
 
 - `public/landing/artifacts/elunch-musk.js`: interactive viewer adapter and physical materials.
-- `public/landing/artifacts/elunch-scene-v2.js`: evaluated geometry for the complete Blender scene, batched by material.
+- `public/landing/artifacts/elunch-kitchen-v1.bin` contains the simplified material batches and precomputed attributes in a gzip-compressed binary.
 - `scripts/assets/rebuild-elunch-realistic.py`: native scene authoring and export.
 - `scripts/assets/elunch-human.py`: anatomical source mesh and initial portrait render.
 - `scripts/assets/fit-elunch-human.py`: offline fitting of the anatomical face to measured reference proportions.
@@ -17,7 +17,7 @@ The portrait is an actual sculpted head by PrintedReality, cropped from its orig
 
 The neck, shoulders, arms and hands use MakeHuman anatomical topology. The serving pose uses skin weights; finger phalanges bend around the tray, and a constrained thumb solve rests the thumbs on its rim. The fitted cotton shirt and charcoal apron have separate cloth surfaces. The hat, kitchen, four meals, furniture and utensils are native Blender geometry. There is no raster face plane, external generation service or fal dependency.
 
-The head retains its full source geometry in the editable file with a reversible decimation modifier for export. UV seams are split during browser export to preserve texture alignment. The source suit is cropped away, and a tapered cervical mesh connects the jaw to the shirt opening. The chef hat overlaps the upper skull. Surface colours are applied once, with the correct sRGB texture colour space. A vertex mask blends only the lower neck into the body material in both Blender and Three.js; facial texture detail remains intact. The scene stays still by default; rotate, zoom, reset and theme controls remain available. The original Artwork view is unchanged.
+The head retains its full source geometry in the editable file with a reversible decimation modifier for export. UV seams are split during browser export to preserve texture alignment. The source suit is cropped away, and a tapered cervical mesh connects the jaw to the shirt opening. The chef hat overlaps the upper skull. Surface colours are applied once, with the correct sRGB texture colour space. A vertex mask blends only the lower neck into the body material in both Blender and Three.js; facial texture detail remains intact. Steam rises from the presented tray while the portrait stays still. Pause and reduced-motion controls freeze the steam. The original Artwork view is unchanged.
 
 Meal containers are continuous tapered ceramic shells; the held box tilts toward the viewer. Chicken has cut faces and roasted vertex colour, with individually modelled rice and broccoli. Native and browser materials include restrained cloth/stone bump detail.
 
@@ -37,7 +37,7 @@ Earlier MediaPipe fitting scripts and measurements are retained for provenance, 
 
 ## Rebuild and verification
 
-Run `/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scripts/assets/rebuild-elunch-realistic.py` from this repository. The local source data make rebuilds independent of network access and MediaPipe.
+Run `/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scripts/assets/rebuild-elunch-realistic.py` from this repository. Then run `node scripts/assets/pack-elunch.mjs` to simplify the exported web-source.json and regenerate the binary and WebP portrait. The local source data make rebuilds independent of network access and MediaPipe.
 
 Checks: `node --test scripts/tests/elunch-musk.test.mjs`, `npm run build`, and browser inspection of light/dark themes, rotation and framing. Tests cover finite geometry, valid indices, scene bounds, four meals, material batching, and the skin-colour multiplication regression.
 
@@ -58,3 +58,9 @@ The toque band is measured from the skull perimeter with a small cloth clearance
 The current editable `.blend`, review renders, authoring scripts, licensed source assets and web assets are checked in. `Musk.obj.gz` preserves the original portrait OBJ losslessly; the authoring script extracts it into a temporary directory when the uncompressed local copy is absent. The recorded SHA-256 applies to the decompressed original OBJ.
 
 Rejected drafts, intermediate fitting outputs, browser screenshots and the duplicate `.glb` export remain local and are ignored by Git. The complete scene rebuild regenerates the GLB and review renders.
+
+## Standing chef
+
+The chef wears charcoal trousers fitted to the posed MakeHuman hips and legs, with two closed kitchen clogs on the oak plinth. The lower cabinets extend to the lowered floor, leaving a clear aisle behind the island. Rotating toward either end widens the framing to include the shoes. Reset view restores the closer front composition of the chef presenting the meal.
+
+The rear wall, shelves and oven form a separate run from the island. The counter, hob and prepared portions move together so the standing chef can hold the fourth tray over the work surface without his apron entering its edge. Clearance checks run against the packed triangles used by the browser.

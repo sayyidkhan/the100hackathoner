@@ -1,4 +1,31 @@
-import { elunchScene } from './elunch-scene-v2.js';
+let elunchScene, portraitImage;
+const layout = {
+  position: [Float32Array, 3], normal: [Int16Array, 3, true],
+  color: [Uint8Array, 3, true], uv: [Float32Array, 2], neckBlend: [Uint8Array, 1, true],
+};
+
+export async function prepareArtifact(load = fetch) {
+  const response = await load(new URL('./elunch-kitchen-v1.bin', import.meta.url));
+  if (!response.ok) throw new Error('Could not load the kitchen model');
+  const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const length = new DataView(buffer).getUint32(0, true);
+  const scene = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
+  const start = 4 + Math.ceil(length / 4) * 4;
+  for (const part of scene.parts) {
+    for (const [name, [offset, count]] of Object.entries(part.attributes)) {
+      const [Type] = layout[name];
+      part.attributes[name] = new Type(buffer, start + offset, count);
+    }
+    part.index = new Uint16Array(buffer, start + part.index[0], part.index[1]);
+  }
+  if (typeof Image !== 'undefined') {
+    const img = new Image();
+    img.src = scene.parts.find(p => p.texture).texture;
+    await img.decode();
+    portraitImage = img;
+  }
+  elunchScene = scene;
+}
 
 // Entire scene authored in Blender. The human uses continuous anatomical
 // topology and the same physical shading as its clothing and kitchen.
@@ -25,11 +52,12 @@ export function createArtifact(T) {
   }
   for (const part of elunchScene.parts) {
     const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(part.positions, 3));
-    geometry.setAttribute('normal', new T.Float32BufferAttribute(part.normals, 3));
-    geometry.setIndex(part.indices);
-    const painted = part.colors?.length === part.positions.length;
-    if (painted) geometry.setAttribute('color', new T.Float32BufferAttribute(part.colors, 3));
+    for (const [name, values] of Object.entries(part.attributes)) {
+      const [, size, normalized = false] = layout[name];
+      geometry.setAttribute(name, new T.BufferAttribute(values, size, normalized));
+    }
+    geometry.setIndex(new T.BufferAttribute(part.index, 1));
+    const painted = Boolean(part.attributes.color);
     const material = new T.MeshPhysicalMaterial({
       // Painted values already contain full linear albedo. Multiplying them
       // by a second skin tint would darken and distort the portrait.
@@ -39,13 +67,10 @@ export function createArtifact(T) {
       side: ['shirt', 'apron', 'hair'].includes(part.name) ? T.DoubleSide : T.FrontSide,
     });
     if (part.texture) {
-      geometry.setAttribute('uv', new T.Float32BufferAttribute(part.uvs, 2));
-      // Keep construction synchronous; TextureLoader fills the map when ready.
-      const map = typeof document === 'undefined' ? new T.Texture() : new T.TextureLoader().load(part.texture);
-      map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
+      const map = new T.Texture(portraitImage);
+      map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
       material.map = map; material.color.setHex(0xffffff);
       material.specularIntensity = .22;
-      geometry.setAttribute('neckBlend', new T.Float32BufferAttribute(part.neckBlend, 1));
       material.onBeforeCompile = shader => {
         shader.uniforms.neckColor = { value: new T.Color().fromArray(part.neckColor) };
         shader.vertexShader = 'attribute float neckBlend; varying float vNeckBlend;\n' + shader.vertexShader;
@@ -57,14 +82,6 @@ export function createArtifact(T) {
     }
     const cloth = ['shirt', 'apron', 'white'].includes(part.name);
     if (cloth || ['counter', 'wall', 'tile'].includes(part.name)) {
-      const uv = [], density = cloth ? 8 : 1.5;
-      for (let i = 0; i < part.positions.length; i += 3) {
-        const [x, y, z] = part.positions.slice(i, i + 3);
-        const [nx, ny] = part.normals.slice(i, i + 2);
-        const pair = Math.abs(ny) > .7 ? [x, z] : Math.abs(nx) > .7 ? [z, y] : [x, y];
-        uv.push(pair[0] * density, pair[1] * density);
-      }
-      geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       material.bumpMap = detailMap(cloth ? 'cloth' : 'stone');
       material.bumpScale = cloth ? .0015 : .001;
     }
@@ -76,13 +93,48 @@ export function createArtifact(T) {
   }
   root.updateMatrixWorld(true);
   const bounds = new T.Box3().setFromObject(root);
+  // Three soft wisps rise from the presented tray without moving the chef's pose.
+  const pixels = new Uint8Array(32 * 64 * 4).fill(255);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 32; x++) {
+    const h = y / 63, center = .5 + .18 * Math.sin(h * 7);
+    const across = (x / 31 - center) / (.08 + .14 * h);
+    pixels[(y * 32 + x) * 4 + 3] = Math.round(255 * Math.exp(-across * across) * Math.sin(Math.PI * h));
+  }
+  const vapor = new T.DataTexture(pixels, 32, 64);
+  vapor.minFilter = vapor.magFilter = T.LinearFilter;
+  vapor.needsUpdate = true;
+  const steam = Array.from({ length: 3 }, (_, i) => {
+    const wisp = new T.Sprite(new T.SpriteMaterial({ map: vapor, transparent: true, depthWrite: false }));
+    wisp.name = 'meal-steam-' + i;
+    root.add(wisp);
+    return wisp;
+  });
+  function animate(time) {
+    if (!Number.isFinite(time)) return;
+    steam.forEach((wisp, i) => {
+      const phase = (time * .40 + (i + .5) / 3) % 1;
+      wisp.position.set((i - 1) * .26 + .06 * Math.sin(phase * 5 + i), 2.60 + .43 * phase, .37);
+      wisp.scale.set(.16 + .18 * phase, .32 + .28 * phase, 1);
+      wisp.material.opacity = .58 * Math.sin(Math.PI * phase);
+    });
+  }
+  animate(0);
   const originalColors = new Map([...surfaces].map(([name, material]) => [name, material.color.clone()]));
   Object.assign(root.userData, {
-    artifactId: 86, studioProfile: 'elunch', displayBase: false, groundLevel: 0,
+    artifactId: 86, studioProfile: 'elunch', displayBase: false, groundLevel: bounds.min.y,
     initialYaw: .04, initialElevation: .18, autoOrbit: false,
-    cameraFitSway: .015, framingTargetY: 2.85,
+    realTimeAnimation: true, cameraFitSway: .015,
     contentBounds: bounds,
-    framingPoints: [-3.16, 3.16].flatMap(x => [1.50, bounds.max.y].flatMap(y => [-1.48, 1.60].map(z => new T.Vector3(x, y, z)))),
+    // Keep the serving portrait up front and fit the full standing figure
+    // as the aisle opens into view from either end of the island.
+    orbitFraming(yaw) {
+      const side = T.MathUtils.smoothstep(1 - Math.cos(yaw), .12, .90);
+      const bottom = T.MathUtils.lerp(1.50, bounds.min.y, side);
+      return {
+        targetY: T.MathUtils.lerp(2.85, (bounds.min.y + bounds.max.y) / 2, side),
+        points: [-3.16, 3.16].flatMap(x => [bottom, bounds.max.y].flatMap(y => [bounds.min.z, bounds.max.z].map(z => new T.Vector3(x, y, z)))),
+      };
+    },
     conceptual: true, source: elunchScene.source, mealCount: elunchScene.mealCount,
     nativeObjects: elunchScene.objects,
     setTheme(theme) {
@@ -93,9 +145,7 @@ export function createArtifact(T) {
         surfaces.get('tile')?.color.setHex(0x777366);
       }
     },
-    // The portrait is deliberately still. Orbit controls provide exploration;
-    // the anatomical neck is never separated from the body for an idle nod.
-    animate() {},
+    animate,
   });
   return root;
 }

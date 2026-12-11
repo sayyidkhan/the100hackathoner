@@ -143,6 +143,48 @@ for i in range(len(posed)):
     posed[i]=(posed[i]/totals[i] if totals[i] else fitted[i])*scale+offset
     posed[i].x*=1+.03*max(0,min(1,(3.35-posed[i].y)/.35))
     posed[i].y-=.055*math.exp(-((abs(posed[i].x)-.70)/.35)**2-((posed[i].y-2.88)/.25)**2)
+# Dress the lower body on the same posed MakeHuman topology as the shirt.
+# Keep the knees and hips, ease the cloth away from the skin, and cut the
+# openings at level planes so both trouser cuffs meet the work shoes cleanly.
+material('trousers','41474A',.91)
+material('clogs','343436',.66)
+material('outsole','232428',.86)
+def garment_height(y): return 1.68 + (y-1.68)*.82
+sole_y=garment_height(-2.18)
+legfaces=[list(p.vertices) for p in body.data.polygons
+          if all(posed[i].y < 1.90 and abs(posed[i].x)<1.0 for i in p.vertices)]
+pants=mesh('Chef trousers',posed,legfaces,'trousers')
+bm=bmesh.new();bm.from_mesh(pants.data)
+bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+for height,top in [(1.71,True),(-1.89,False)]:
+    bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),
+        dist=.00001,plane_co=(0,height,0),plane_no=(0,1,0),clear_outer=top,clear_inner=not top)
+bm.normal_update()
+for v in bm.verts:
+    x,y,z=v.co
+    ease=min(1,max(0,(1.69-y)*5))
+    ankle=min(1,max(0,(-.6-y)/1.2))
+    # Open the legs from calf to cuff, with a little fabric gathering at the ankle.
+    v.co+=v.normal*(.021+ease*(.025+.065*ankle+.009*math.sin(24*y+5*x)))
+    v.co.y=garment_height(y)
+bm.to_mesh(pants.data);bm.free()
+sub=pants.modifiers.new('Soft workwear','SUBSURF');sub.levels=1
+# Rounded kitchen clogs with a flat contact patch, raised instep and rubber sole.
+def shoe_shell(name,side,rings,mat):
+    v=[];f=[];n=32
+    for k,(h,w,heel,toe) in enumerate(rings):
+        for j in range(n):
+            a=2*math.pi*j/n;c=math.cos(a);t=math.sin(a)
+            x=w*math.copysign(abs(c)**.82,c)*(1+.08*t)
+            z=(toe if t>0 else heel)*math.copysign(abs(t)**.82,t)
+            v.append((side*.68+x+side*.07*z,sole_y+h,-.98+z))
+            if k:
+                b=k*n+j;d=k*n+(j+1)%n;f.append((b-n,b,d,d-n))
+    f.extend([tuple(range(n)),tuple(reversed(range((len(rings)-1)*n,len(rings)*n)))])
+    return mesh(name,v,f,mat)
+for side,label in [(-1,'right'),(1,'left')]:
+    shoe_shell('Kitchen clog sole '+label,side,[(0,.191,.232,.617),(.022,.205,.244,.635),(.069,.205,.244,.635),(.085,.198,.237,.626)],'outsole')
+    shoe_shell('Kitchen clog upper '+label,side,[(.072,.197,.235,.626),(.125,.200,.236,.612),(.166,.19,.225,.566),(.202,.172,.205,.414),(.27,.155,.175,.258),(.32,.147,.163,.184)],'clogs')
 # Fit a proper T-shirt to the unposed anatomical surface, then use the same pose.
 shirt_faces=[]
 for poly in body.data.polygons:
@@ -155,9 +197,9 @@ for v in shirt.data.vertices:
     p=v.co;p+=v.normal*.035;front=p.z>-.95
     p.x*=1.045
     p.z+=(.050 if front else -.035)+.006*math.sin(p.x*21+p.y*9)
-# Subdivide both garments and anatomy. Crop hidden lower-body geometry, never facial loops.
+# Subdivide both garments and anatomy. Remove skin concealed beneath the trousers and the separate portrait.
 for v,p in zip(body.data.vertices,posed):v.co=p
-bm=bmesh.new();bm.from_mesh(body.data);remove=[f for f in bm.faces if all(v.co.y<1.18 for v in f.verts) or any(v.co.y>3.10 for v in f.verts)];bmesh.ops.delete(bm,geom=remove,context='FACES');bm.to_mesh(body.data);bm.free()
+bm=bmesh.new();bm.from_mesh(body.data);remove=[f for f in bm.faces if all(v.co.y<1.66 for v in f.verts) or any(v.co.y>3.10 for v in f.verts)];bmesh.ops.delete(bm,geom=remove,context='FACES');bm.to_mesh(body.data);bm.free()
 for o in [body,shirt]:
     bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS');
     if o==shirt:
@@ -307,14 +349,27 @@ for side in (-1,1):
     tube('Apron stitching',[(side*.57,1.55,-.60),(side*.54,2.08,-.60),(side*.39,2.62,-.51)],.003,'stitch')
 box('Apron buckle',(-.33,2.84,-.56),(.085,.065,.018),'metal',.008)
 # A fresh open miniature kitchen in sage, warm stone and oak.
-box('Diorama plinth',(0,.10,0),(6.4,.20,3.45),'oak',.12)
-box('Kitchen backdrop',(0,2.25,-1.48),(6.12,4.25,.16),'wall',.005)
-box('Kitchen island',(0,.93,.52),(5.95,1.48,1.98),'cabinet',.008)
+# Keep the serving pose fixed. Place the two furniture runs independently
+# so the chef has a working aisle between the wall and the worktop lip.
+rear_offset=-1.55
+island_offset=.86
+rear_run=[];island_run=[]
+floor_back=-1.97+rear_offset
+floor_front=1.73+island_offset
+box('Diorama plinth',(0,sole_y-.10,(floor_back+floor_front)/2),(6.4,.20,floor_front-floor_back),'oak',.10)
+def standing_panel(name,x,z,top,width,depth,mat,bevel,clearance=0):
+    bottom=sole_y+clearance
+    return box(name,(x,(bottom+top)/2,z),(width,top-bottom,depth),mat,bevel)
+rear_run.append(standing_panel('Kitchen backdrop',0,-1.48,4.375,6.12,.16,'wall',.005))
+first_island=len(parts)
+standing_panel('Kitchen island',0,.64,1.67,5.95,1.74,'cabinet',.008)
 box('Stone countertop',(0,1.74,.50),(6.16,.18,2.16),'counter',.008)
 for i in range(5):
     x=-2.36+i*1.18
-    box('Inset cupboard',(x,.91,1.525),(1.10,1.28,.045),'cabinet',.006)
+    standing_panel('Inset cupboard',x,1.525,1.55,1.10,.045,'cabinet',.006,.12)
     box('Brushed handle',(x,1.38,1.57),(.25,.025,.035),'metal',.008)
+island_run.extend(parts[first_island:])
+first_rear=len(parts)
 # The original kitchen uses a continuous limestone backsplash.
 box('Limestone backsplash',(0,2.20,-1.37),(5.75,.80,.025),'tile',.01)
 for y in (2.97,3.69):
@@ -329,19 +384,22 @@ for k,(radius,y) in enumerate([(.10,3.005),(.15,3.02),(.23,3.12),(.235,3.14),(.2
         if k:q=k*48+j;n=k*48+(j+1)%48;bf.append((q-48,n-48,n,q))
 bf.append(tuple(6*48+j for j in range(48)))
 bowl=mesh('Hollow ceramic bowl',bv,bf,'apron');bm=bmesh.new();bm.from_mesh(bowl.data);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(bowl.data);bm.free()
-box('Oven tower',(2.38,2.19,-1.07),(.97,4.13,.70),'counter',.008)
+standing_panel('Oven tower',2.38,-1.07,4.255,.97,.70,'counter',.008)
 for y in (1.43,2.60):
     box('Oven fascia',(2.38,y,-.692),(.82,.86,.045),'black',.025)
     box('Oven glazing',(2.38,y-.06,-.66),(.67,.54,.025),'glass',.025)
     box('Oven handle',(2.38,y+.24,-.60),(.55,.03,.06),'metal',.009)
     for x in (2.12,2.64):uv('Oven dial',(x,y+.34,-.645),(.029,.029,.014),'metal',segments=16,rings=10)
+rear_run.extend(parts[first_rear:])
+first_props=len(parts)
 # Compact induction top and utensils.
 box('Induction hob',(2.17,1.845,.64),(1.05,.028,1.06),'black',.025)
 for z in (.34,.91):
     pts=[(2.17+.20*math.cos(i*math.pi/16),1.865,z+.20*math.sin(i*math.pi/16)) for i in range(33)]
     tube('Hob ring',pts,.003,'metal')
-cylinder('Utensil crock',(1.56,2.00,-1.06),.11,.32,'apron')
-for i in range(4):tube('Utensil',[(1.50+i*.04,2.02,-1.06),(1.48+i*.05,2.45-i*.035,-1.06)],.009,'oak')
+cylinder('Utensil crock',(1.56,2.00,-.25),.11,.32,'apron')
+for i in range(4):tube('Utensil',[(1.50+i*.04,2.02,-.25),(1.48+i*.05,2.45-i*.035,-.25)],.009,'oak')
+island_run.extend(parts[first_props:])
 # Four complete lunch boxes, modelled as hollow vessels, food inset below rim.
 def meal(name,center,scale=1):
     cx,cy,cz=center
@@ -397,7 +455,13 @@ first_held=len(parts)
 meal('Presented lunch',(0,2.21,.32),.95)
 pivot=Vector((0,2.21,.32));tilt=Matrix.Translation(pivot)@Matrix.Rotation(.20,4,'X')@Matrix.Translation(-pivot)
 for item in parts[first_held:]:item.matrix_world=tilt@item.matrix_world
+first_prepared=len(parts)
 for x in (-1.05,0,1.05):meal('Prepared lunch',(x,1.84,.79),.76)
+island_run.extend(parts[first_prepared:])
+bpy.context.view_layer.update()
+for run,dz in [(rear_run,rear_offset),(island_run,island_offset)]:
+    shift=Matrix.Translation((0,0,dz))
+    for obj in run:obj.matrix_world=shift@obj.matrix_world
 # Native scene: studio light and a shadow-catching floor for review renders.
 world=bpy.data.worlds.new('Warm studio');bpy.context.scene.world=world;world.use_nodes=True;world.node_tree.nodes['Background'].inputs[0].default_value=(.65,.65,.65,1);world.node_tree.nodes['Background'].inputs[1].default_value=.25
 def area(name,loc,power,size):
@@ -448,7 +512,7 @@ for obj in parts:
 for (name,h),b in batches.items():
     m=M[name];bs=m.node_tree.nodes.get('Principled BSDF');b['color']=list(m.diffuse_color[:3]);b['roughness']=bs.inputs['Roughness'].default_value;b['metalness']=bs.inputs['Metallic'].default_value
 payload={'headOrigin':list(HC),'parts':list(batches.values()),'source':'Native Blender anatomical chef; Elon portrait by PrintedReality (CC BY 4.0); body topology by MakeHuman (CC0)','mealCount':4,'objects':[o.name for o in parts]}
-(ROOT/'public/landing/artifacts/elunch-scene-v2.js').write_text('// Native Blender geometry; rebuild-elunch-realistic.py\nexport const elunchScene='+json.dumps(payload,separators=(',',':'))+';\n')
+(OUT/'web-source.json').write_text(json.dumps(payload,separators=(',',':')))
 # Real renders, including an untextured head review.
 scene.render.resolution_x=1376;scene.render.resolution_y=768
 aim((.35,4.9,11),(0,3.0,0),6.5);scene.render.filepath=str(OUT/'scene.png');bpy.ops.render.render(write_still=True)

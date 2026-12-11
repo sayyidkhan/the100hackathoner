@@ -43,7 +43,7 @@ const clamp = THREE.MathUtils.clamp;
  * Construct lazily, then call setActive(true) when the 3D view is displayed.
  * Inactive, offscreen and hidden-document states do not run a rendering loop.
  */
-export function createGalleryScene({ canvas, container, onError = () => {}, onStoryChange = () => {}, onAnnotations = (_points) => {}, onTravelChange = () => {}, onFlythroughChange = () => {}, onDamageChange = () => {}, onEnemyBaseSelect = () => {}, onCounterattackChange = () => {}, theme = 'dark', initialProject = 81, initialTravel = 0, artifactFactory = createArtifact, projectIds = PROJECTS }) {
+export function createGalleryScene({ canvas, container, onFirstFrame, onError = () => {}, onStoryChange = () => {}, onAnnotations = (_points) => {}, onTravelChange = () => {}, onFlythroughChange = () => {}, onDamageChange = () => {}, onEnemyBaseSelect = () => {}, onCounterattackChange = () => {}, theme = 'dark', initialProject = 81, initialTravel = 0, artifactFactory = createArtifact, projectIds = PROJECTS }) {
   if (!(canvas instanceof HTMLCanvasElement) || !container) {
     throw new TypeError('The gallery needs a canvas and its layout container.');
   }
@@ -63,7 +63,8 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     throw error;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [15, 17, 24, 49, 57].includes(Number(initialProject)) ? 2 : 1.75));
+  const kitchen = Number(initialProject) === 86;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, kitchen ? 1.25 : [15, 17, 24, 49, 57].includes(Number(initialProject)) ? 2 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -154,7 +155,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   const pmrem = new THREE.PMREMGenerator(renderer);
   let environment;
   try {
-    environment = pmrem.fromScene(environmentScene, 0.08);
+    environment = pmrem.fromScene(environmentScene, 0.08, .1, 100, kitchen ? { size: 64 } : {});
   } catch (error) {
     events.abort();
     renderer.dispose();
@@ -175,7 +176,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
   const key = new THREE.DirectionalLight(0xfff3de, 2.4);
   key.position.set(-5, 9, 7);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.setScalar(kitchen ? 1024 : 2048);
   Object.assign(key.shadow.camera, {
     left: -7,
     right: 7,
@@ -961,7 +962,10 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
       Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3 });
       key.shadow.camera.updateProjectionMatrix();
     }
-    if (currentModel?.userData.studioProfile === 'elunch') {
+    key.shadow.autoUpdate = currentModel?.userData.studioProfile !== 'elunch';
+    if (!key.shadow.autoUpdate) {
+      // Only camera-facing steam moves. Reuse the kitchen shadows between lighting changes.
+      key.shadow.needsUpdate = true;
       const night = currentTheme === 'dark';
       hemisphere.color.setHex(0xfff6e7); hemisphere.groundColor.setHex(0x82776b);
       hemisphere.intensity = night ? .85 : 1.15;
@@ -1137,6 +1141,7 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
         nightlifePost??=createNightlifePost(THREE,renderer);
         nightlifePost.render(scene,camera);
       }else renderer.render(scene, camera);
+      if (onFirstFrame) { onFirstFrame(); onFirstFrame = undefined; }
       if (currentModel?.userData.annotations) {
         const points = currentModel.userData.annotations.map(({ id, position }) => {
           const point = new THREE.Vector3(...position).applyMatrix4(currentModel.matrixWorld).project(camera);
@@ -1180,9 +1185,11 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     // An asymmetric miniature can provide component bounds instead of fitting
     // the empty upper corners of one large box. Older artifacts keep that box.
     const points = [];
-    if (currentModel.userData.framingPoints?.length) {
+    const orbitFrame = currentModel.userData.orbitFraming?.(yaw);
+    const framingPoints = orbitFrame?.points ?? currentModel.userData.framingPoints;
+    if (framingPoints?.length) {
       currentModel.updateWorldMatrix(true, false);
-      for (const point of currentModel.userData.framingPoints) points.push(point.clone().applyMatrix4(currentModel.matrixWorld));
+      for (const point of framingPoints) points.push(point.clone().applyMatrix4(currentModel.matrixWorld));
     } else {
       for (const x of [bounds.min.x, bounds.max.x]) {
         for (const y of [bounds.min.y, bounds.max.y]) {
@@ -1252,8 +1259,9 @@ export function createGalleryScene({ canvas, container, onError = () => {}, onSt
     }
     // Wide tabletop exhibits can specify their visual centre rather than
     // inheriting the height selected by a flat camera-fit optimum.
-    if (Number.isFinite(currentModel.userData.framingTargetY)) {
-      targetY = currentModel.position.y + currentModel.userData.framingTargetY;
+    const framingTargetY = orbitFrame?.targetY ?? currentModel.userData.framingTargetY;
+    if (Number.isFinite(framingTargetY)) {
+      targetY = currentModel.position.y + framingTargetY;
       fittedDistance = distanceForTarget(targetY);
     }
     target.set(0, targetY, 0);
