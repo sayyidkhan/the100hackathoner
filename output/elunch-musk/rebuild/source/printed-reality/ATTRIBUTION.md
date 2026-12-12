@@ -10,5 +10,7 @@ Downloaded: 2026-12-08, using the signed-in Pinshape download links.
 
 Original files: Musk.obj, Musk.mtl, Musk.png (unaltered).
 Adaptation: head cropped from the bust, scaled and placed on the anatomical chef,
-lip corners and cheeks gently reshaped for a restrained smile, mesh simplified for interactive viewing, UV texture retained. The creator does
+eyes, cheeks, jaw and smile fitted to the E-Lunch Musk artwork, mesh simplified for
+interactive viewing. The original UV layout is retained. The web texture blends
+the artwork into the face and retains the artist's hair, ears and profile. The creator does
 not endorse this adaptation. Include this attribution with redistributed assets.

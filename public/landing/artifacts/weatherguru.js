@@ -37,11 +37,52 @@ export function floodEdge(x,side,amount){
 }
 export const floodHeight=amount=>.408+.052*amount;
 
+// One local-space reflection field spans both ribbons. The amber streaks line
+// up with the lamps, even as the flood boundary moves across the embankments.
+const streetLamps=[[-4,.08],[-2,.1],[.2,.2],[2.5,.15],[4,.1],[-.5,1.6],[3.8,1.6]];
+function rainReflections(T,materials){
+ const phase={value:0},intensity={value:0};
+ const lamps={value:streetLamps.map(([x,z])=>new T.Vector2(x+.055,z))};
+ for(const material of materials){
+  material.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{stormPhase:phase,stormRain:intensity,streetLights:lamps});
+   shader.vertexShader='varying vec2 wetPosition;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\nwetPosition=position.xz;');
+   shader.fragmentShader=`
+    varying vec2 wetPosition;
+    uniform float stormPhase,stormRain;
+    uniform vec2 streetLights[${streetLamps.length}];
+   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float x=wetPosition.x, z=wetPosition.y;
+    float wave=sin(52.*z+7.*x+stormPhase*9.)+
+      .62*sin(101.*z-15.*x-stormPhase*17.)+.48*sin(64.*x+11.*z+stormPhase*5.);
+    float ripple=sin(62.*z+wave+stormPhase*13.+1.3*sin(x*14.+z*7.));
+    float rippleMask=.5+.5*sin(x*5.+.5*wave+sin(z*9.+stormPhase*4.));
+    float sparkle=pow(.5+.5*ripple,5.);
+    float glow=0.;
+    for(int i=0;i<${streetLamps.length};i++){
+      vec2 d=wetPosition-streetLights[i];
+      d.x+=wave*.047;
+      glow+=exp(-abs(d.x)*12.-abs(d.y)*1.65);
+    }
+    float bank=abs(z-.57-.34*sin(.73*x));
+    float shadow=1.-.65*exp(-abs(bank-.46)*14.);
+    vec3 pool=vec3(.012,.085,.15)*(.85+.22*wave);
+    pool+=vec3(.21,.50,.64)*sparkle*(.10+.18*stormRain)*(.24+.76*rippleMask);
+    pool+=vec3(1.,.46,.1)*glow*(.38+sparkle*2.7);
+    outgoingLight=(pool+outgoingLight*.24)*shadow;
+    #include <opaque_fragment>
+   `);
+  };
+ }
+ return (time,rain)=>{phase.value=time*2*Math.PI/WEATHER_CYCLE;intensity.value=rain;};
+}
+
 export function createArtifact(T){
  const {root,materials:m,mesh,box,line,texture,batch,finish}=medivoiceStudio(T);
- const colors={foundation:0x172f3e,edge:0x45616c,stone:0xd8ded8,pavement:0xc1c9c2,road:0x374e59,marking:0xf1e8ce,
-  facade:0xf0eee1,coral:0xc77d66,sage:0x8cae9f,glass:0x254d5b,frame:0xc8d7d2,roof:0x506971,
-  grass:0x799587,leaf:0x466f60,leafLight:0x7a9c73,bark:0x756858,steel:0x4b6770,white:0xf5f0dd,ink:0x173440};
+ const colors={foundation:0x172f3e,edge:0x45616c,stone:0x74898b,pavement:0x82989f,road:0x1e3747,marking:0xf1e8ce,
+  facade:0xb1bec9,coral:0xb35a45,sage:0x638c86,glass:0x254d5b,frame:0xc8d7d2,roof:0x506971,
+  grass:0x365d4e,leaf:0x275c47,leafLight:0x508254,bark:0x756858,steel:0x4b6770,white:0xf5f0dd,ink:0x173440};
  for(const [key,color] of Object.entries(colors))m[key]=new T.MeshStandardMaterial({color,roughness:key==='glass'?.18:.65,metalness:['glass','steel','edge'].includes(key)?.35:.03});
  const stone=texture('stone');for(const key of ['stone','facade','pavement']){m[key].bumpMap=stone;m[key].bumpScale=.004;}
  m.water=new T.MeshPhysicalMaterial({color:0x096b78,roughness:.26,metalness:.25,clearcoat:1,clearcoatRoughness:.22,envMapIntensity:.35});
@@ -53,6 +94,13 @@ export function createArtifact(T){
  m.risk=new T.MeshBasicMaterial({color:0xffb866,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide});
  m.response=new T.MeshBasicMaterial({color:0x54bdfb,toneMapped:false});
  m.floodWater=new T.MeshStandardMaterial({color:0x087da7,roughness:.30,metalness:.08,emissive:0x043b55,emissiveIntensity:.20,envMapIntensity:.12,transparent:true,opacity:.87,depthWrite:false});
+ const reflect=rainReflections(T,[m.water,m.floodWater]);
+ m.road.roughness=.19;
+ m.road.metalness=.38;
+ m.road.bumpMap=stone;
+ m.road.bumpScale=.006;
+ m.windowLight.emissive.setHex(0xffa342);
+ m.windowLight.emissiveIntensity=1.75;
  m.floodFoam=new T.LineBasicMaterial({color:0xc8f9ff,transparent:true,opacity:.85,depthWrite:false});
  m.chartGlass=new T.MeshStandardMaterial({color:0x1d4353,metalness:.15,roughness:.32});
  const live=[],roofBounds=[],leafClusters=[];
@@ -115,7 +163,7 @@ export function createArtifact(T){
    box(w-.08,.13,.012,0,y+.105,.331,'glass',g);
    for(let j=0;j<7;j++){
     const xx=-w/2+.105+j*(w-.21)/6;
-    box(.10,.12,.014,xx,y+.105,.345,(j+f)%9===0?'windowLight':'glass',g);
+    box(.10,.12,.014,xx,y+.105,.345,(j*17+f*11+j*f+floors)%13<4?'windowLight':'glass',g);
     box(.013,.14,.02,xx+.055,y+.105,.36,'frame',g);
     box(.13,.12,.012,xx,y+.105,-.366,(j*3+f)%11===0?'windowLight':'glass',g);
    }
@@ -134,11 +182,14 @@ export function createArtifact(T){
  // Covered walkway connects the flats and the bus stop.
  for(let x=-3.82;x<1.3;x+=.36)box(.024,.31,.024,x,.53,-.96,'facade');
  slab(5.3,.27,.032,-1.35,.70,-.96,'roof',.06);line([[-4,.72,-.96],[1.30,.72,-.96]],.012,'frame');
+ // Recessed amber strips mark the covered way in the downpour.
+ for(let x=-3.83;x<1.3;x+=.36)box(.28,.021,.028,x,.683,-.84,'windowLight');
  // A small group of Singapore shophouses frames the canal without hiding it.
  for(let j=0;j<3;j++){
   const x=-3.15+j*.67,g=group(x,.32,2.06),key=j===1?'sage':'coral';
   box(.62,.71,.56,0,.355,0,key,g);box(.52,.26,.018,0,.17,.29,'glass',g);
-  for(const xx of [-.15,.15]){box(.16,.24,.025,xx,.52,.29,'facade',g);box(.115,.19,.029,xx,.52,.31,'glass',g);for(let k=0;k<4;k++)box(.12,.014,.008,xx,.45+k*.045,.329,key,g);}
+  for(let k=0;k<5;k++)box(.077,.14,.012,-.20+k*.10,.135,.307,k===2?'glass':'windowLight',g);
+  for(const xx of [-.15,.15]){box(.16,.24,.025,xx,.52,.29,'facade',g);box(.115,.19,.029,xx,.52,.31,j===1||xx>0?'windowLight':'glass',g);for(let k=0;k<4;k++)box(.12,.014,.008,xx,.45+k*.045,.329,key,g);}
   for(const xx of [-.285,.285])box(.04,.72,.07,xx,.36,.30,'facade',g);
   box(.66,.07,.64,0,.76,0,'facade',g);box(.64,.05,.21,0,.33,.36,'sage',g);
   for(let k=0;k<7;k++)box(.037,.008,.20,-.28+k*.09,.359,.36,'white',g);
@@ -149,6 +200,7 @@ export function createArtifact(T){
  // Bridge: a shallow steel arch, timber deck and delicate vertical hangers.
  const bx=1.35,bz=canalZ(bx);
  box(.77,.075,1.65,bx,.51,bz,'stone');
+ for(const side of [-1,1])box(.018,.019,1.64,bx+side*.39,.536,bz,'windowLight');
  for(let k=0;k<18;k++)box(.71,.01,.055,bx,.554,bz-.78+k*.092,'pavement');
  for(const side of [-1,1]){
   const xx=bx+side*.39,points=Array.from({length:32},(_,i)=>{const u=i/31;return[xx,.61+.40*Math.sin(u*Math.PI),bz-.85+1.7*u];});line(points,.022,'white');
@@ -174,7 +226,11 @@ export function createArtifact(T){
  for(const x of [2.3,3.25]){slab(.50,.18,.04,x,.48,1.70,'bark',.03);for(const xx of [-.19,.19])box(.025,.12,.025,x+xx,.41,1.70,'steel');}
  const people=[];
  for(const [x,z] of [[-2.6,-.8],[-.3,-.8],[1.35,.45],[1.35,1.25],[2.5,1.65],[3.4,-1.3],[-2.8,1.6]]){
-  cylinder(.018,.09,x,.415,z,'coral',root,8);ell(x,.48,z,.024,.027,.024,'white');for(const dx of [-.012,.012])box(.009,.055,.012,x+dx,.35+.027,z,'ink');people.push({x,z});
+  const ground=x===bx?.56:.37;
+  const person=group(x,ground,z);
+  const umbrella=mesh(new T.ConeGeometry(.087,.044,10),people.length%3===0?'amber':'coral',person);
+  umbrella.position.y=.19;
+  cylinder(.018,.09,0,.08,0,'coral',person,8);ell(0,.14,0,.024,.027,.024,'white',person);for(const dx of [-.012,.012])box(.009,.055,.012,dx,.027,0,'ink',person);people.push({x,z});
  }
  function bus(){
   const g=group(2.35,.38,-.43);slab(.80,.23,.24,0,.045,0,'sage',.035,g);
@@ -187,8 +243,12 @@ export function createArtifact(T){
  foliage.name='weather-tropical-foliage';leafClusters.forEach((v,i)=>{leafDummy.position.set(v.x,v.y,v.z);leafDummy.scale.set(v.size*1.4,v.size*.60,v.size);leafDummy.rotation.set(i*.3,i*.8,i*.5);leafDummy.updateMatrix();foliage.setMatrixAt(i,leafDummy.matrix);foliage.setColorAt(i,new T.Color().setHSL(.33+(i%5)*.007,.19,.32+(i%4)*.05));});foliage.computeBoundingBox();root.add(foliage);live.push(foliage);
  // Small street lights; warm emissive lanterns provide scale.
 
- for(const [x,z] of [[-4,.08],[-2,.1],[.2,.2],[2.5,.15],[4,.1],[-.5,1.6],[3.8,1.6]]){
-  cylinder(.009,.46,x,.58,z,'steel',root,8);box(.12,.015,.04,x+.04,.81,z,'steel');box(.08,.008,.035,x+.055,.799,z,'windowLight');
+ for(const [x,z] of streetLamps){
+  if(x===-2||x===.2||x===2.5){
+   const lamp=new T.PointLight(0xffae52,.57,1.9,2);
+   lamp.position.set(x+.055,.77,z);root.add(lamp);live.push(lamp);
+  }
+  cylinder(.009,.46,x,.58,z,'steel',root,8);box(.12,.015,.04,x+.04,.81,z,'steel');box(.088,.028,.046,x+.055,.799,z,'windowLight');
  }
  // One wide, frameless analysis ribbon stands behind the precinct. No tablet or gold furniture.
  const chart=group(0,.48,-2.53);chart.name='weather-rainfall-atlas';
@@ -251,7 +311,7 @@ export function createArtifact(T){
 
  // Water highlights and raindrops are instanced, deterministic and confined to the site.
  const current=new T.InstancedMesh(new T.SphereGeometry(1,6,4),m.signal,60);current.name='weather-current';current.frustumCulled=false;root.add(current);live.push(current);
- const rain=new T.InstancedMesh(new T.CylinderGeometry(.003,.003,.095,4),m.rain,200);rain.name='weather-rain';rain.frustumCulled=false;root.add(rain);live.push(rain);
+ const rain=new T.InstancedMesh(new T.CylinderGeometry(.003,.007,.095,4),m.rain,200);rain.name='weather-rain';rain.frustumCulled=false;root.add(rain);live.push(rain);
  const drops=Array.from({length:200},()=>{const x=-4.1+random()*8.2,z=-2.15+random()*4.45;let bottom=.47;for(const b of roofBounds)if(Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2)bottom=Math.max(bottom,b.top+.06);if(Math.abs(z+.96)<.22)bottom=Math.max(bottom,.80);if(Math.abs(x-1.35)<.5&&Math.abs(z-bz)<.95)bottom=Math.max(bottom,1.09);return{x,z,bottom,phase:random()};});
  const streamSeeds=Array.from({length:60},()=>({u:random(),offset:(random()-.5)*.65,size:.025+random()*.055}));
  // Edge typography is engraved into the architectural model, not attached as another prop.
@@ -263,14 +323,17 @@ export function createArtifact(T){
  const bounds=new T.Box3().setFromObject(root),center=bounds.getCenter(new T.Vector3()),offset=new T.Vector3(-center.x,-bounds.min.y,-center.z);
  const chartOrigin=chart.getWorldPosition(new T.Vector3()).add(offset);
  const framingPoints=[];
- for(const child of root.children){if(child===rain||child===current)continue;const b=new T.Box3().setFromObject(child);for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framingPoints.push(new T.Vector3(x,y,z).add(offset));}
+ for(const child of root.children){if(child.isLight||child===rain||child===current)continue;const b=new T.Box3().setFromObject(child);for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framingPoints.push(new T.Vector3(x,y,z).add(offset));}
  const model=finish(15,live),dummy=new T.Object3D(),waterPositions=water.geometry.attributes.position,waterBase=Array.from(waterPositions.array),floodPositions=inundation.geometry.attributes.position,floodBase=Array.from(floodPositions.array);
  const baseWaterY=water.position.y,markerBaseY=marker.position.y;let selected=null;
- model.userData={...model.userData,displayBase:false,groundLevel:0,studioProfile:'weatherguru',initialYaw:-.19,initialElevation:.38,framingPoints,framingTargetY:1.9,cameraFitSway:.02,autoOrbit:false,realTimeAnimation:true,contactFootprint:false,rainBounds:drops,waterBaseY:baseWaterY,source:'https://github.com/sayyidkhan/unesco-weatherguru'};
+ model.userData={...model.userData,displayBase:false,groundLevel:0,studioProfile:'weatherguru',initialYaw:-.23,initialElevation:.32,framingPoints,framingTargetY:1.9,cameraFitSway:.02,autoOrbit:false,realTimeAnimation:true,contactFootprint:false,rainBounds:drops,waterBaseY:baseWaterY,source:'https://github.com/sayyidkhan/unesco-weatherguru'};
  model.traverse(o=>{if(o.isMesh&&(o.material.transparent||o.material.isMeshBasicMaterial))o.userData.noShadow=true;});
  model.userData.setStep=(index,time=0)=>{if(index!==null&&(!Number.isInteger(index)||index<0||index>3))return;selected=index;model.userData.animate(time);};
  model.userData.animate=time=>{
   const ambient=weatherMoment(time),s={...weatherMoment(selected===null?time:[4,16,24,27][selected]),index:selected??ambient.index},copy=WEATHER_STEPS[s.index];
+  reflect(ambient.t,s.rain);
+  m.windowLight.emissiveIntensity=1.45+s.rain*1.3;
+  m.road.roughness=.40-s.rain*.28;
   const rainfallLabel=s.rain>.72?'HEAVY':s.rain>.42?'MODERATE':'LIGHT';
   const levelLabel=s.flood>.55?'STREETS FLOODED':s.flood>.08?'SPILLING OVER':s.level>.55?'HIGH':s.level>.2?(s.level>=weatherSample(s.sample-.04).level?'RISING':'RECEDING'):'LOW';
   const sampleLabel=s.sample<11.5?`YEAR ${String(Math.round(s.sample)+1).padStart(2,'0')}`:'OUTLOOK';
@@ -300,7 +363,7 @@ export function createArtifact(T){
 
   for(let i=0;i<waterPositions.count;i++){const x=waterBase[i*3],z=waterBase[i*3+2];waterPositions.setY(i,waterBase[i*3+1]+.004*Math.sin(x*9+z*5+ambient.t*2));}waterPositions.needsUpdate=true;water.geometry.computeVertexNormals();
   particles.forEach((g,i)=>{g.position.copy(routes[i].getPoint((ambient.t*.25+i*.23)%1)).add(offset);g.visible=s.rain>.30;g.scale.setScalar(.6+s.rain*.7);});
-  drops.forEach((d,i)=>{const u=(ambient.t*.61+d.phase)%1;dummy.position.set(d.x,3.68-u*(3.68-d.bottom),d.z);dummy.scale.set(1,.45+s.rain*.55,1);dummy.rotation.set(0,0,-.06);dummy.updateMatrix();rain.setMatrixAt(i,dummy.matrix);});rain.instanceMatrix.needsUpdate=true;m.rain.opacity=.05+s.rain*.55;rain.count=Math.round(35+165*s.rain);
+  drops.forEach((d,i)=>{const u=(ambient.t*.61+d.phase)%1;dummy.position.set(d.x,3.68-u*(3.68-d.bottom),d.z);dummy.scale.set(1,.45+s.rain*.55,1);dummy.rotation.set(0,0,-.06);dummy.updateMatrix();rain.setMatrixAt(i,dummy.matrix);});rain.instanceMatrix.needsUpdate=true;m.rain.opacity=.20+s.rain*.65;rain.count=Math.round(35+165*s.rain);
   streamSeeds.forEach((d,i)=>{const x=-4.25+((d.u+ambient.t/16)%1)*8.5;dummy.position.set(x,.376+s.level*.065+s.flood*.028,canalZ(x)+d.offset);dummy.scale.set(d.size,.0015,.007);dummy.rotation.set(0,-.25*Math.cos(x*.73),0);dummy.updateMatrix();current.setMatrixAt(i,dummy.matrix);});current.instanceMatrix.needsUpdate=true;
  };
  model.userData.animate(0);return model;

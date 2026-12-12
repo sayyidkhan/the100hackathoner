@@ -8,8 +8,43 @@ test('approval follows task completion and review; reset returns to roles',()=>{
  for(let i=0;i<320;i++){const s=punisherMoment(i/10);if(s.approved)assert.ok(s.request&&s.done);if(s.request)assert.ok(s.done);if(s.index<2)assert.equal(s.done,false);}
  assert.equal(punisherMoment(22).request,false);assert.equal(punisherMoment(25).approved,false);assert.equal(punisherMoment(28).approved,true);assert.deepEqual(punisherMoment(PUNISHER_CYCLE),punisherMoment(0));
 });
+async function sculpture(){
+ const original=globalThis.fetch;
+ globalThis.fetch=async u=>new Response(await readFile(u));
+ try{await prepareArtifact();return createArtifact(T);}finally{globalThis.fetch=original;}
+}
+test('seated robes clear both trays and the folded towel clears the bucket wall',async()=>{
+ const model=await sculpture();
+ model.userData.animate(20);
+ model.updateMatrixWorld(true);
+ const point=new T.Vector3();
+ for(const [actor,prop,radius] of [['angel','grocery-basket',.52],['devil','chore-tray',.57]]){
+  const center=model.getObjectByName(prop).getWorldPosition(new T.Vector3());
+  let gap=Infinity;
+  model.getObjectByName(actor).traverse(o=>{
+   if(!o.isMesh||o.isSkinnedMesh)return;
+   const positions=o.geometry.attributes.position;
+   for(let i=0;i<positions.count;i++){
+    point.fromBufferAttribute(positions,i).applyMatrix4(o.matrixWorld);
+    if(point.y<1.55)gap=Math.min(gap,Math.hypot(point.x-center.x,point.z-center.z)-radius);
+   }
+  });
+  assert.ok(Number.isFinite(gap)&&gap>.05,`${actor} clearance from ${prop}: ${gap}`);
+ }
+ const towel=model.getObjectByName('chore-tray').children.find(o=>o.material?.name==='ivory-cloth');
+ const positions=towel.geometry.attributes.position;
+ let inside=false,outside=false;
+ for(let i=0;i<positions.count;i++){
+  point.fromBufferAttribute(positions,i).applyMatrix4(towel.matrix);
+  if(point.y>.51)continue;
+  const r=Math.hypot(point.x,point.z),wall=.23+.05*(point.y-.035)/.47;
+  assert.ok(Math.abs(r-wall)>.015);
+  if(r<wall)inside=true;else outside=true;
+ }
+ assert.ok(inside&&outside);
+});
 test('authored rig, finite geometry, fixed feet and deterministic phase seeking',async()=>{
- const original=globalThis.fetch;globalThis.fetch=async u=>new Response(await readFile(u));let model;try{await prepareArtifact();model=createArtifact(T);}finally{globalThis.fetch=original;}
+ const model=await sculpture();
  const skins=[];let triangles=0;model.traverse(o=>{if(o.isSkinnedMesh)skins.push(o);if(o.isMesh){triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;assert.ok([...o.geometry.attributes.position.array].every(Number.isFinite));}});
  assert.equal(skins.length,2);assert.ok(skins.every(m=>m.skeleton.bones.length>70));assert.ok(triangles<220000);
  function state(t){model.userData.animate(t);model.updateMatrixWorld(true);return skins.flatMap(m=>m.skeleton.bones.flatMap(b=>b.matrixWorld.elements));}

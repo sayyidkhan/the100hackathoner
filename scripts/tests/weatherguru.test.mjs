@@ -68,3 +68,24 @@ test('peak flood visibly reaches road and paths, then fully withdraws',()=>{
  assert(floodHeight(1)>.375&&floodHeight(1)<.4725,'water submerges the road but leaves bridge deck dry');
  u.animate(0);assert.equal(flood.visible,false);assert.equal(labels.visible,false);assert.equal(front.visible,false);
 });
+test('canal and flood reflections share the rain sample and pause together',()=>{
+ const model=createArtifact(T),u=model.userData;
+ const shaders=['weather-canal-water','weather-inundation'].map(name=>{
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''};
+  model.getObjectByName(name).material.onBeforeCompile(shader);
+  return shader.uniforms;
+ });
+ const [canal,flood]=shaders;
+ assert.equal(canal.stormPhase,flood.stormPhase);
+ assert.equal(canal.stormRain,flood.stormRain);
+ u.setStep(3,0);
+ assert.equal(canal.stormRain.value,weatherMoment(27).rain);
+ u.animate(5);
+ const phase=canal.stormPhase.value;
+ assert.ok(phase>0);
+ u.animate(5);
+ assert.equal(flood.stormPhase.value,phase);
+ assert.equal(flood.stormRain.value,weatherMoment(27).rain);
+ u.animate(WEATHER_CYCLE);
+ assert.equal(flood.stormPhase.value,0);
+});

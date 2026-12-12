@@ -64,7 +64,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   }
 
   const kitchen = Number(initialProject) === 86;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, kitchen ? 1.25 : [15, 17, 24, 49, 57].includes(Number(initialProject)) ? 2 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [15, 17, 24, 49, 57, 86].includes(Number(initialProject)) ? 2 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -126,7 +126,19 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   }
   environmentPanel(7, 7, 0xfff4df, 4, [-5, 8, 5]);
   environmentPanel(4, 7, 0xe5e9ff, 2, [6, 4, 2]);
-  environmentPanel(3, 8, 0xffffff, 5, [1, 5, -7]);
+  environmentPanel(3, 8, 0xffffff, 5, kitchen ? [-4, 5, -7] : [1, 5, -7]);
+  if (kitchen) {
+    // Tall window reflections on the oven glass, brass and kettle.
+    environmentScene.background.setHex(0x414753);
+    environmentPanel(1.8, 6, 0xfff4dc, 3.5, [-3, 2, 7]);
+    environmentPanel(.8, 6, 0xf1f6ff, 2.6, [-1.5, 2, 7]);
+  }
+  if (initialProject === 87) {
+    // A pair of tall window reflections reads across the PET and glazed ceramics.
+    environmentPanel(1.2, 6, 0xffedc4, 3.6, [-4, 2, 6]);
+    environmentPanel(.45, 6, 0xfffaf2, 3.2, [-2.7, 2, 6]);
+    environmentPanel(1, 4, 0xb8f2ff, 2.5, [4, 2, 3]);
+  }
   if (initialProject === 50) {
     // Broad front softboxes reveal the observatory's machined brass faces;
     // the usual overhead studio leaves these near-vertical metals black.
@@ -155,7 +167,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   const pmrem = new THREE.PMREMGenerator(renderer);
   let environment;
   try {
-    environment = pmrem.fromScene(environmentScene, 0.08, .1, 100, kitchen ? { size: 64 } : {});
+    environment = pmrem.fromScene(environmentScene, 0.08, .1, 100, kitchen ? { size: 128 } : {});
   } catch (error) {
     events.abort();
     renderer.dispose();
@@ -176,7 +188,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   const key = new THREE.DirectionalLight(0xfff3de, 2.4);
   key.position.set(-5, 9, 7);
   key.castShadow = true;
-  key.shadow.mapSize.setScalar(kitchen ? 1024 : 2048);
+  key.shadow.mapSize.setScalar(2048);
   Object.assign(key.shadow.camera, {
     left: -7,
     right: 7,
@@ -325,6 +337,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
     rim.color.setHex(cosmos ? 0x9a8aff : 0xfff8e8);
     paperContact.visible = paper && currentModel?.userData.contactFootprint !== false;
     paperContact.scale.set(1, 1, 1);
+    paperContact.position.x = .10; paperContact.position.z = .04;
     paperContact.material.opacity = currentTheme === 'light' ? .23 : .55;
     // The aerial crow uses its own soft footprint below the blue drum, avoiding
     // an oversized wing silhouette on the otherwise seamless exhibit backdrop.
@@ -351,6 +364,45 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       rim.intensity = .7;
       scene.environmentIntensity = .6;
       renderer.toneMappingExposure = 1.02;
+    }
+    if (currentModel?.userData.studioProfile === 'gigradar') {
+      const dark = currentTheme === 'dark';
+      const backdrop = dark ? 0x081422 : 0x223747;
+      scene.background.setHex(backdrop);
+      scene.fog.color.setHex(backdrop);
+      floor.material.color.setHex(backdrop);
+      hemisphere.intensity = dark ? .18 : .30;
+      key.color.setHex(0xffdfaf);
+      key.position.set(-4, 6, 3);
+      key.intensity = dark ? .78 : 1.47;
+      fill.color.setHex(0xabcfff);
+      fill.intensity = .32;
+      rim.color.setHex(0xffb768);
+      rim.intensity = 1.92;
+      scene.environmentIntensity = dark ? .18 : .32;
+      key.shadow.normalBias = .003;
+      key.shadow.bias = -.00004;
+      Object.assign(key.shadow.camera, { left:-4, right:4, top:4, bottom:-4 });
+      key.shadow.camera.updateProjectionMatrix();
+    }
+    if (currentModel?.userData.studioProfile === 'sceneverse') {
+      const backdrop = currentTheme === 'dark' ? 0x070d17 : 0x162130;
+      scene.background.setHex(backdrop);
+      scene.fog.color.setHex(backdrop);
+      renderer.setClearColor(backdrop, 1);
+      floor.material.color.setHex(backdrop);
+      hemisphere.intensity = .32;
+      key.color.setHex(0xffcd98);
+      key.position.set(-4, 6, 4);
+      key.intensity = 2.35;
+      fill.intensity = .32;
+      rim.color.setHex(0x88d9ed);
+      rim.position.set(3, 4, -4);
+      rim.intensity = 2.6;
+      key.shadow.normalBias = .005;
+      key.shadow.bias = -.00007;
+      scene.environmentIntensity = .42;
+      renderer.toneMappingExposure = 1.04;
     }
     if (currentModel?.userData.studioProfile === 'opc-relate') {
       const dark=currentTheme==='dark',backdrop=dark?0x111529:0xeeeefa;
@@ -532,6 +584,17 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
         key.shadow.normalBias=.004;scene.environmentIntensity=.65;
       }
     }
+    if (currentModel?.userData.studioProfile === 'punisher') {
+      const backdrop = currentTheme === 'dark' ? 0x150f13 : 0x36212a;
+      scene.background.setHex(backdrop);
+      scene.fog.color.setHex(backdrop);
+      floor.material.color.setHex(backdrop);
+      key.position.set(-4.5, 6, 3);
+      key.intensity = 2.1;
+      rim.color.setHex(0xffb35c);
+      rim.intensity = 2.5;
+      scene.environmentIntensity = .44;
+    }
     if (currentModel?.userData.studioProfile === 'shoeobituaries') {
       // Warm grazing light reveals walnut mouldings, fabric folds and stitched uppers.
       hemisphere.intensity = .28;
@@ -626,12 +689,12 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       contactShadow.material.opacity=0;paperContact.visible=true;paperContact.material.opacity=.42;paperContact.scale.set(1.3,1.2,1);
     }
     if (currentModel?.userData.studioProfile === 'vanita') {
-      const dark=currentTheme==='dark',backdrop=dark?0x142d39:0xe8e5dc;
+      const dark=currentTheme==='dark',backdrop=dark?0x102439:0x1b3854;
       scene.background.setHex(backdrop);scene.fog.color.setHex(backdrop);renderer.setClearColor(backdrop,1);floor.material.color.setHex(backdrop);
       hemisphere.color.setHex(0xe5eee2);hemisphere.groundColor.setHex(0x243d48);hemisphere.intensity=.40;
-      key.color.setHex(0xffe4bd);key.position.set(-4,6,5);key.intensity=3.3;
-      fill.color.setHex(0xb5d9e9);fill.intensity=.48;rim.color.setHex(0xc3e5f7);rim.position.set(3,5,-4);rim.intensity=2.6;
-      scene.environmentIntensity=.75;renderer.toneMappingExposure=1.02;
+      key.color.setHex(0xc0dfff);key.position.set(-4,6,5);key.intensity=1.6;
+      fill.color.setHex(0xb5d9e9);fill.intensity=.30;rim.color.setHex(0xffba78);rim.position.set(3,5,-4);rim.intensity=2;
+      scene.environmentIntensity=.35;renderer.toneMappingExposure=1.02;
       key.shadow.normalBias=.002;key.shadow.bias=-.00004;key.shadow.radius=5;
       Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-4});key.shadow.camera.updateProjectionMatrix();
       contactShadow.material.opacity=0;paperContact.visible=true;paperContact.material.opacity=dark?.44:.20;paperContact.scale.set(1.45,1.15,1);
@@ -681,12 +744,12 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       contactShadow.material.opacity=0;paperContact.visible=true;paperContact.material.opacity=dark?.44:.20;paperContact.scale.set(1.45,1.15,1);
     }
     if (currentModel?.userData.studioProfile === 'f1-degens') {
-      const dark=currentTheme==='dark',backdrop=dark?0x101c25:0xdce3e5;
+      const dark=currentTheme==='dark',backdrop=dark?0x080d17:0x152331;
       scene.background.setHex(backdrop);scene.fog.color.setHex(backdrop);renderer.setClearColor(backdrop,1);floor.material.color.setHex(backdrop);
       hemisphere.color.setHex(0xe5eee2);hemisphere.groundColor.setHex(0x30483b);hemisphere.intensity=.28;
-      key.color.setHex(0xffe4bd);key.position.set(-4,6,5);key.intensity=3.6;
-      fill.color.setHex(0xb5dce1);fill.intensity=.85;rim.color.setHex(0x80e9e1);rim.position.set(3,5,-4);rim.intensity=4.0;
-      scene.environmentIntensity=.75;renderer.toneMappingExposure=1.02;
+      key.color.setHex(0xffead7);key.position.set(-4,6,5);key.intensity=3.1;
+      fill.color.setHex(0xb5dce1);fill.intensity=.55;rim.color.setHex(0x84cfff);rim.position.set(3,5,-4);rim.intensity=4.0;
+      scene.environmentIntensity=.60;renderer.toneMappingExposure=1.02;
       key.shadow.normalBias=.002;key.shadow.bias=-.00004;key.shadow.radius=5;
       Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-5});key.shadow.camera.updateProjectionMatrix();
       contactShadow.material.opacity=0;paperContact.visible=true;paperContact.material.opacity=dark?.44:.20;paperContact.scale.set(1.45,1.15,1);
@@ -771,14 +834,14 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       contactShadow.material.opacity=0;paperContact.visible=true;paperContact.material.opacity=dark?.42:.19;paperContact.scale.set(1.3,1.2,1);
     }
     if (currentModel?.userData.studioProfile === 'weatherguru') {
-      const backdrop=0x102630;
+      const backdrop=0x0e2235;
       scene.background.setHex(backdrop);scene.fog.color.setHex(backdrop);
       renderer.setClearColor(backdrop,1);floor.material.color.setHex(backdrop);
       hemisphere.color.setHex(0xdce7eb);hemisphere.groundColor.setHex(0x404a40);hemisphere.intensity=.48;
-      key.color.setHex(0xffead2);key.position.set(-4,7,4);key.intensity=2.5;
-      fill.color.setHex(0xbcd8e8);fill.intensity=.55;
-      rim.color.setHex(0xe1e9e6);rim.position.set(4,5,-3);rim.intensity=2.7;
-      scene.environmentIntensity=.60;renderer.toneMappingExposure=.98;
+      key.color.setHex(0xc9def9);key.position.set(-4,7,4);key.intensity=1.35;
+      fill.color.setHex(0xbcd8e8);fill.intensity=.30;
+      rim.color.setHex(0x93ccff);rim.position.set(4,5,-3);rim.intensity=1.7;
+      scene.environmentIntensity=.35;renderer.toneMappingExposure=.98;
       key.shadow.normalBias=.003;key.shadow.bias=-.00004;key.shadow.radius=5;
       Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-5});key.shadow.camera.updateProjectionMatrix();
       contactShadow.material.opacity=0;paperContact.visible=true;paperContact.material.opacity=.40;
@@ -967,13 +1030,24 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       // Only camera-facing steam moves. Reuse the kitchen shadows between lighting changes.
       key.shadow.needsUpdate = true;
       const night = currentTheme === 'dark';
-      hemisphere.color.setHex(0xfff6e7); hemisphere.groundColor.setHex(0x82776b);
-      hemisphere.intensity = night ? .85 : 1.15;
-      key.color.setHex(0xfff1d9); key.position.set(-4, 6, 6); key.intensity = night ? 1.65 : 1.30;
-      fill.color.setHex(night ? 0xabcbd1 : 0xfff4e3); fill.position.set(5, 4, 6); fill.intensity = night ? .85 : 1.15;
-      rim.color.setHex(night ? 0x94c8cf : 0xffeccb); rim.position.set(3, 6, -3); rim.intensity = night ? 1.2 : .7;
-      scene.environmentIntensity = .5; renderer.toneMappingExposure = night ? .98 : .94;
-      key.shadow.normalBias = .006; key.shadow.bias = -.00008; key.shadow.radius = 10;
+      // The full-height wall would cast a detached silhouette across the backdrop.
+      contactShadow.material.opacity = 0;
+      paperContact.visible = true;
+      paperContact.scale.set(1.13, 1.55, 1);
+      paperContact.position.x = 0;
+      paperContact.position.z = -.46;
+      hemisphere.color.setHex(night ? 0xc8d9ff : 0xfff5e7);
+      hemisphere.groundColor.setHex(0xab8263);
+      hemisphere.intensity = night ? .46 : .72;
+      key.color.setHex(night ? 0xffdab3 : 0xffefd9);
+      key.position.set(-5, 7, 5); key.intensity = night ? 2.02 : 2.34;
+      fill.color.setHex(night ? 0xa9caff : 0xe5eeff);
+      fill.position.set(5, 3, 6); fill.intensity = night ? .68 : .71;
+      rim.color.setHex(night ? 0xadccff : 0xffebc3);
+      rim.position.set(3, 5, -4); rim.intensity = night ? 1.55 : 1.05;
+      scene.environmentIntensity = night ? .47 : .62;
+      renderer.toneMappingExposure = night ? 1 : .96;
+      key.shadow.normalBias = .004; key.shadow.bias = -.00006; key.shadow.radius = 6;
       Object.assign(key.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4 }); key.shadow.camera.updateProjectionMatrix();
     }
     if (currentModel?.userData.studioProfile === 'fitstake') {
@@ -1001,6 +1075,30 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       scene.environmentIntensity = .63;
       key.shadow.normalBias = .007;
       key.shadow.bias = -.00008;
+    }
+    if (currentModel?.userData.studioProfile === 'kopitiam') {
+      const night = currentTheme === 'dark';
+      const background = night ? 0x102329 : 0xf4e7d2;
+      scene.background.setHex(background);
+      scene.fog.color.setHex(background);
+      floor.material.color.setHex(background);
+      hemisphere.color.setHex(0xfff1dc);
+      hemisphere.groundColor.setHex(0xbd8861);
+      hemisphere.intensity = night ? .56 : .79;
+      key.color.setHex(0xffe2b9);
+      key.position.set(-4, 7, 5);
+      key.intensity = night ? 1.82 : 2.45;
+      fill.color.setHex(0xb3ebff);
+      fill.intensity = .85;
+      fill.position.set(4, 3, 6);
+      rim.color.setHex(0xffdc93);
+      rim.position.set(3, 5, -3);
+      rim.intensity = 2.65;
+      key.shadow.normalBias = .006;
+      key.shadow.bias = -.00008;
+      key.shadow.radius = 3;
+      scene.environmentIntensity = .62;
+      renderer.toneMappingExposure = 1.02;
     }
     if (currentModel?.userData.studioProfile === 'pal') {
       // Warm side lighting keeps the carved stone and cloth relief legible.
@@ -1052,15 +1150,22 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   }
 
   const shotTarget = new THREE.Vector3();
+  const zoomTarget = new THREE.Vector3();
   function updateCamera() {
     const idle = !paused && !reducedMotion.matches && !drag && performance.now() - lastInteraction > 1800;
     const orbitOffset = idle && currentModel?.userData.autoOrbit !== false ? Math.sin(elapsed * 0.4) * 0.14 : 0;
     const cue = guidedCamera ? currentModel?.userData.cameraCue : null;
     const shot = currentModel?.userData.scoutRoute?.shot;
     const angle = yaw + orbitOffset + (shot?.yaw ?? cue?.yaw ?? 0);
-    const pitch = elevation + (shot?.elevation ?? 0);
+    let pitch = elevation + (shot?.elevation ?? cue?.elevation ?? 0);
     // Keep a useful width around each destination on narrow displays.
-    const shotDistance = (shot ? shot.distance * Math.max(1, 1.35 / camera.aspect) : distance * (cue?.distance ?? 1)) / zoom;
+    const minDistance = cue?.minWidth
+      ? cue.minWidth / (2 * camera.aspect * Math.tan(THREE.MathUtils.degToRad(camera.fov * .5)))
+      : 0;
+    const guidedDistance = distance * (cue?.distance ?? 1);
+    const extraRoom = Math.max(0, minDistance - guidedDistance) * (1 - THREE.MathUtils.smoothstep(camera.aspect, 1.12, 1.49));
+    const shotDistance = (shot ? shot.distance * Math.max(1, 1.35 / camera.aspect)
+      : guidedDistance + extraRoom) / zoom;
     if (shot) {
       shotTarget.copy(shot.target).add(currentModel.position);
       // Move the shadow camera with the scout so details at either end of a long board cast shadows.
@@ -1068,6 +1173,12 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       key.position.x = shotTarget.x - 4;
     } else {
       shotTarget.set(target.x + (cue?.x ?? 0), target.y + (cue?.y ?? 0), target.z + (cue?.z ?? 0));
+    }
+    if (currentModel?.userData.zoomTarget && zoom > 1 && !shot) {
+      const focus = currentModel.userData.zoomTarget;
+      const t = THREE.MathUtils.smoothstep(zoom, 1, 2.2);
+      shotTarget.lerp(zoomTarget.copy(focus).add(currentModel.position), t);
+      pitch += (currentModel.userData.zoomPitchOffset ?? 0) * t;
     }
     camera.position.set(
       shotTarget.x + Math.sin(angle) * Math.cos(pitch) * shotDistance,
@@ -1102,10 +1213,11 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       if (reducedMotion.matches || Math.abs(travelGoal - travel) < .0005) travel = travelGoal;
       currentModel.userData.scoutRoute.setPosition(travel);
     }
-    updateCamera();
     try {
       currentModel?.userData.manipulation?.update(delta, elapsed, paused || reducedMotion.matches);
       currentModel?.userData.animate?.(elapsed);
+      // Use this frame's camera cue, including when a paused scene is scrubbed.
+      updateCamera();
       const damage = currentModel?.userData.dcDamage;
       const offense = currentModel?.userData.offenseState;
       if (offense) {

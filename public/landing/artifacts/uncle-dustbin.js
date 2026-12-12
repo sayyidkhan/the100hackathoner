@@ -45,6 +45,7 @@ export function createArtifact(T){
  // Chassis perforations and fastening heads read as hardware, not cartoon eyes.
  for(let i=0;i<7;i++){const p=cylinder(.023,.012,-.42+i*.14,wheelRadius+.055,.408,'black',robot);p.rotation.x=Math.PI/2;}
  for(const x of [-.45,.45])for(const z of [-.34,.34]){const s=cylinder(.027,.015,x,wheelRadius+.223,z,'silver',robot);}
+ // Blue enamel and a continuous rolled lip keep the silhouette visible from upstairs.
  const wheels=[];
  for(const side of [-1,1]){
   const wheel=group(side*halfTrack,wheelRadius,0,robot);wheel.name=side<0?'dustbin-wheel-left':'dustbin-wheel-right';
@@ -85,11 +86,17 @@ export function createArtifact(T){
   rounded(1.72,.62,.015,0,.37,side*.621,'kraft',bin,.018);
   const panel=rounded(1.28,.68,.045,side*.89,.37,0,'cardboard',bin,.025);panel.rotation.y=Math.PI/2;
   const liner=rounded(1.20,.62,.014,side*.861,.37,0,'kraft',bin,.018);liner.rotation.y=Math.PI/2;
-  slab(1.86,.055,.025,0,.72,side*.65,'cardboard',bin,.012);slab(.055,1.34,.025,side*.89,.72,0,'cardboard',bin,.012);
+  slab(1.86,.055,.025,0,.72,side*.65,'blue',bin,.012);slab(.055,1.34,.025,side*.89,.72,0,'blue',bin,.012);
+  for(const end of [-1,1]){
+   const x=side*.885,z=end*.65;
+   box(.062,.66,.066,x,.37,z,'brass',bin);
+   for(const y of [.12,.61])ball(.016,x,y,z+end*.034,'silver',bin);
+  }
+  rounded(1.68,.038,.01,0,.086,side*.684,'blue',bin,.01);
  }
- text('UNCLE DUSTBIN',1.27,0,.46,.682,bin);
- for(const x of [-.065,.065])ring(.055,.006,x,.26,.681,'black',bin);line([[-.014,.26,.682],[0,.27,.682],[.014,.26,.682]],.005,'black',bin);
- for(const side of [-1,1]){const moustache=ball(.06,side*.043,.15,.681,'black',bin);moustache.scale.set(1,.38,.06);moustache.rotation.z=side*.3;}
+ text('UNCLE DUSTBIN',1.39,0,.52,.691,bin,'#183855');
+ for(const x of [-.074,.074])ring(.065,.009,x,.305,.691,'black',bin);line([[-.014,.305,.692],[0,.315,.692],[.014,.305,.692]],.007,'black',bin);
+ for(const side of [-1,1]){const moustache=ball(.063,side*.050,.186,.691,'black',bin);moustache.scale.set(1,.38,.07);moustache.rotation.z=side*.3;}
  const waste=group(0,0,0,bin);waste.name='dustbin-waste';
  // Three distinct pieces of rubbish begin in residents' hands and stay in the bin after collection.
  const rubbish=residents.map((resident,i)=>{
@@ -116,7 +123,32 @@ export function createArtifact(T){
  const out=finish(29,[robot,...residents.map(r=>r.g),...rubbish]);const offset=robot.position.clone().sub(before);
  const framing=[];for(const x of [-5.35,5.35])for(const z of [-3.95,6.65])for(const y of [0,3.33])framing.push(new T.Vector3(x,y,z).add(offset));
  Object.assign(out.userData,{studioProfile:'dustbin',initialYaw:-.20,initialElevation:.78,cycle:DUSTBIN_CYCLE,framingPoints:framing,routeLength:length,wheelRadius,robotScale,obstacles,doors:plan.doors,rooms:plan.rooms,floorBounds:{minX:-5.20,maxX:5.20,minZ:-3.80,maxZ:6.40},robotHalfExtents:[.94*robotScale,.70*robotScale],floorLevel:.265+offset.y});
- const initialYaw=heading(0,0),stops=[10,22,35];
+ const stops=[10,22,35];
+ // The camera is relative to the centred apartment. Orbiting still gives a full plan.
+ const targetY=1.15;
+ Object.assign(out.userData,{restartGuidedCamera:true,framingTargetY:targetY,cameraFitSway:0});
+ for(const [x,y,z,power] of [[-4.64,1.86,-1.10,1.7],[-1.60,1.12,3.8,.46],[4.2,1.96,-1.4,1.4]]){
+  const bulb=new T.PointLight(0xffb363,power,2.85,2);
+  bulb.position.set(x,y,z).add(offset);out.add(bulb);
+ }
+ function followCollection(t){
+  // Pull out before each doorway so its lintel never obscures a handoff.
+  const dock=1-ease((t-1.15)/3)+ease((t-44)/3.8);
+  const stop=stops.findIndex(start=>t>start-3&&t<start+6.7);
+  const elapsed=t-stops[stop];
+  const focus=stop<0?0:ease((elapsed+3)/3)*(1-ease((elapsed-3.4)/3.3));
+  const close=dock+focus,tracking=.58+.42*close;
+  const side=stop===2?-1:1;
+  out.userData.cameraCue={
+   x:robot.position.x*tracking+focus*[-.43,-.14,.43][Math.max(stop,0)],
+   z:robot.position.z*tracking-(stop===1?.47:.06)*focus,
+   y:(robot.position.y+.59-targetY)*dock+.06*focus,
+   distance:.68-.56*dock-.48*focus,
+   minWidth:6.9-4.55*dock-3.50*focus,
+   elevation:-.405*dock+.15*focus,
+   yaw:.43*dock+(.20+side*.11)*focus
+  };
+ }
  const stories={ready:['Uncle Dustbin is ready','A little help around the house. Three residents, one visiting bin.'],study:['First stop: the bedroom','Through the bedroom doorway to the resident at their desk.'],'study-stop':['Paper collected in the bedroom','Reach over, let go. The paper drops into the waiting bin.'],'living-room':['Across the living room','Back through the hallway to the resident in the living room.'],'sofa-stop':['A cup from the sofa','The bin waits while the resident drops in their used cup.'],kitchen:['On to the kitchen','The robot crosses the hallway and enters through the kitchen doorway.'],'kitchen-stop':['One more collection','A resident adds an empty bottle before the robot heads home.'],return:['Three stops. One tidy home.','Paper, cup and bottle travel together back to the charging spot.']};
  out.userData.animate=time=>{
   const s=dustbinMoment(time);
@@ -124,11 +156,13 @@ export function createArtifact(T){
   let u=s.phase==='ready'?0:s.phase.endsWith('-stop')?1:s.phase==='return'?ease((s.t-39)/8):s.progress*4-leg;
   const p=routes[leg].getPointAt(u);let yaw=heading(leg,u);
   if(s.phase.endsWith('-stop'))yaw=turn(yaw,heading(leg+1,0),(s.t-[13.2,25.2,38.2][leg])/.8);
-  if(s.phase==='return'&&s.t>47)yaw=turn(yaw,initialYaw,s.t-47);
+  if(s.t<2)yaw=turn(0,heading(0,0),(s.t-1)/1);
+  if(s.phase==='return'&&s.t>47)yaw=turn(yaw,0,s.t-47);
   const travelled=lengths.slice(0,leg).reduce((a,b)=>a+b,0)+u*lengths[leg],progress=travelled/length;
   robot.position.copy(p).add(offset);robot.rotation.y=yaw;
+  followCollection(s.t);
   // Arc distance and differential steering keep the wheels rolling with the chassis.
-  wheels.forEach((wheel,i)=>{wheel.rotation.x=progress*length/(wheelRadius*robotScale)-(i===0?-1:1)*(yaw-initialYaw)*halfTrack/wheelRadius;});
+  wheels.forEach((wheel,i)=>{wheel.rotation.x=progress*length/(wheelRadius*robotScale)-(i===0?-1:1)*yaw*halfTrack/wheelRadius;});
   out.updateMatrixWorld(true);
   let count=0;
   residents.forEach((resident,i)=>{

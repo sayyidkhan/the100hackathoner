@@ -4,12 +4,14 @@ import { sculpture } from './sculpture.js';
 // Maya and Riven come from the original agentic-vr prototype, not the featured movie demo.
 export function createArtifact(T) {
   const {root,materials,mesh,box,disk,ball,line,finish}=sculpture(T);
-  for(const [name,color] of Object.entries({stone:0x263139,navy:0x152330,red:0x692536,gold:0xb99762,teal:0x29606a,ochre:0xbb8a48,skin:0xc89671,hair:0x25252b,paper:0xe8ddc8,ink:0x101820})){
+  for(const [name,color] of Object.entries({walnut:0x602729,stone:0x263139,navy:0x152330,red:0x692536,gold:0xb99762,teal:0x278189,ochre:0xde8b2b,skin:0xe8b28e,hair:0x25252b,paper:0xe8ddc8,ink:0x101820})){
     materials[name]??=new T.MeshStandardMaterial();materials[name].color.setHex(color);
     materials[name].roughness=name==='gold'?.32:.68;materials[name].metalness=name==='gold'?.7:.08;
   }
   materials.warm=new T.MeshStandardMaterial({color:0xffdfab,emissive:0xffaf52,emissiveIntensity:1.4});
   materials.cyan=new T.MeshStandardMaterial({color:0xa2e3ed,emissive:0x5ba9c5,emissiveIntensity:.9});
+  materials.rail=new T.MeshStandardMaterial({color:0x425a6c,metalness:.63,roughness:.34});
+  materials.cove=new T.MeshStandardMaterial({color:0x407b8b,emissive:0x318798,emissiveIntensity:.66});
   function group(name,x=0,y=0,z=0,parent=root){const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;}
   function shape(w,h,r){const s=new T.Shape();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);return s;}
   function panel(w,h,d,x,y,z,c='navy',p=root,r=.07){const m=mesh(new T.ExtrudeGeometry(shape(w,h,r),{depth:d,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,curveSegments:8}),c,p);m.position.set(x,y,z-d/2);return m;}
@@ -25,14 +27,34 @@ export function createArtifact(T) {
   for(let i=0;i<5;i++){
     const scale=1-i*.075,z=-.52-i*.32;
     arch(5.30*scale,3.40*scale,.075,0,2.10,z,i===0?'gold':'stone');
+    const top=2.10+1.70*scale;
+    box(4.78*scale,.057,.23,0,top-.16,z,'rail');
+    box(1.32*scale,.047,.13,0,top-.17,z+.061,'cove');
     for(const side of [-1,1]){
-      panel(.045,.65,.04,side*2.40*scale,2.00,z+.10,'warm');
+      const x=side*2.40*scale;
+      panel(.21,1.73,.076,x,2,z+.04,'rail');
+      panel(.12,1.10,.049,x,2,z+.11,'ink');
+      panel(.045,.65,.04,x,2.00,z+.16,'warm');
+      for(const sign of [-1,1]){
+        const bracket=box(.048,.57,.12,x-side*.16,2+sign*1.04,z+.10,'gold');
+        bracket.rotation.z=side*sign*.68;
+        box(.096,.02,.042,x,2+sign*.41,z+.15,'cove');
+      }
       box(.15,.05,1.25,side*2.43*scale,.60,z-.30,'gold');
     }
   }
   arch(5.70,3.80,.19,0,2.17,-.35,'red');arch(5.37,3.48,.025,0,2.17,-.22,'gold');
-  panel(1.0,1.85,.045,0,1.62,-1.91,'stone');
-  ring(.23,.03,0,1.65,-1.85,'gold');ball(.085,0,1.65,-1.81,'warm');
+  panel(1.20,1.96,.045,0,1.68,-1.91,'rail');
+  for(const side of [-1,1]){
+    panel(.532,1.83,.055,side*.282,1.68,-1.85,'navy');
+    box(.017,1.69,.012,side*.51,1.67,-1.80,'cove');
+    for(let j=0;j<5;j++)box(.20,.019,.025,side*.34,1+j*.054,-1.80,'rail');
+    for(let j=0;j<2;j++)box(.02,.012,1.87,side*(.44+j*.065),.467,-1.04,j?'cove':'gold');
+  }
+  box(.018,1.77,.025,0,1.68,-1.81,'warm');
+  const lock=disk(.29,.062,0,1.71,-1.78,'ink');lock.rotation.x=Math.PI/2;
+  ring(.258,.021,0,1.71,-1.735,'gold');ring(.164,.015,0,1.71,-1.732,'warm');
+  ball(.089,0,1.71,-1.71,'warm');
   // Pause badge and timeline make the starting moment explicit.
   const badge=disk(.26,.06,0,4.02,-.20,'ink');badge.rotation.x=Math.PI/2;
   ring(.27,.02,0,4.02,-.15,'gold');
@@ -40,34 +62,111 @@ export function createArtifact(T) {
   box(4.85,.035,.045,0,.51,-.15,'stone');box(1.65,.035,.05,-1.60,.51,-.12,'warm');ball(.048,-.78,.51,-.085,'warm');
   // Articulated, differently dressed characters, scaled like actors on a set.
   const actors=[];
-  function actor(name,x,z,color,yaw){
-    const g=group(name,x,.47,z);g.rotation.y=yaw;
-    for(const side of [-1,1]){
-      const leg=mesh(new T.CapsuleGeometry(.075,.58,4,12),'ink',g);leg.position.set(side*.13,.40,0);
-      const shoe=ball(.11,side*.13,.065,.06,'ink',g);shoe.scale.set(.8,.55,1.55);
+  // Rigid costume, hair and face pieces share a draw per material within each joint.
+  function batchJoint(joint){
+    const batches=new Map();
+    for(const child of [...joint.children]){
+      if(!child.isMesh || child.name)continue;
+      child.updateMatrix();
+      const geo=child.geometry.index?child.geometry.toNonIndexed():child.geometry;
+      geo.applyMatrix4(child.matrix);
+      if(!batches.has(child.material))batches.set(child.material,{position:[],normal:[]});
+      const batch=batches.get(child.material);
+      for(const name of ['position','normal'])for(const value of geo.attributes[name].array)batch[name].push(value);
+      joint.remove(child);
+      if(geo!==child.geometry)geo.dispose();
+      child.geometry.dispose();
     }
-    const torso=mesh(new T.CylinderGeometry(.19,.23,.52,24),color,g);torso.position.y=.99;
-    box(.055,.45,.028,0,1.01,.20,'ink',g);
-    for(const side of [-1,1]){const lapel=box(.07,.27,.03,side*.07,1.12,.18,'gold',g);lapel.rotation.z=side*.28;}
-    if(name==='Riven'){const coat=mesh(new T.CylinderGeometry(.22,.30,.52,24,1,true),color,g);coat.position.y=.66;}
-    const head=group('head',0,1.48,0,g);
-    const face=ball(.19,0,0,0,'skin',head);face.scale.y=1.16;
-    const hair=mesh(new T.SphereGeometry(.197,24,16,0,Math.PI*2,0,Math.PI*.55),'hair',head);hair.position.y=.05;
-    if(name==='Maya')for(const side of [-1,1]){const bob=ball(.08,side*.16,-.02,-.025,'hair',head);bob.scale.y=1.65;}
-    for(const side of [-1,1])ball(.015,side*.065,.025,.173,'ink',head);
-    ball(.028,0,-.015,.19,'skin',head);
+    for(const [material,batch] of batches){
+      const geo=new T.BufferGeometry();
+      for(const name of ['position','normal'])geo.setAttribute(name,new T.Float32BufferAttribute(batch[name],3));
+      joint.add(new T.Mesh(geo,material));
+    }
+  }
+  function segment(a,b,r1,r2,color,parent){
+    const start=new T.Vector3(...a),end=new T.Vector3(...b),axis=end.clone().sub(start);
+    const part=mesh(new T.CylinderGeometry(r2,r1,axis.length(),14),color,parent);
+    part.position.lerpVectors(start,end,.5);
+    part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+  }
+  function actor(name,x,z,color,yaw){
+    const maya=name==='Maya',inward=maya?1:-1;
+    const g=group(name,x,.47,z);g.rotation.y=yaw;
+    const chest=group('jacket',0,.82,0,g);
+    const torso=mesh(new T.CylinderGeometry(.213,.166,.48,24),color,chest);
+    torso.position.y=.196;torso.scale.z=.73;
+    disk(.085,.14,0,.466,0,'skin',chest);
+    const shirt=mesh(new T.CylinderGeometry(.113,.079,.41,16),'ink',chest);
+    shirt.position.set(0,.22,.065);
+    if(!maya){
+      const coat=mesh(new T.CylinderGeometry(.17,.276,.51,24),color,chest);
+      coat.position.y=-.19;coat.scale.z=.8;
+      box(.028,.36,.015,0,-.2,.184,'ink',chest);
+    }
+    const belt=disk(.18,.052,0,.018,0,'ink',chest);belt.scale.z=.82;
+    box(.072,.043,.019,0,.018,.15,'gold',chest);
+    for(const side of [-1,1]){
+      const forward=inward===side,foot=[side*.16,.085,forward?.07:-.08],knee=[side*.13,.42,forward?.095:-.005];
+      segment(foot,knee,.061,.078,'ink',g);segment(knee,[side*.085,.85,0],.079,.096,'ink',g);
+      ball(.079,...knee,'ink',g);
+      const shoe=ball(.11,foot[0],.06,foot[2]+.045,'hair',g);shoe.scale.set(.76,.55,1.44);shoe.rotation.y=side*.21;
+      const collar=box(.073,.261,.034,side*.089,.329,.139,maya?'walnut':'navy',chest);collar.rotation.z=-side*.37;
+      segment([side*.044,.206,.166],[side*.136,.437,.162],.009,.008,'gold',chest);
+      for(let j=0;j<3;j++)ball(.012,side*.074,.087+.05*j,.154,'gold',chest);
+    }
+    const head=group('head',0,.688,0,chest);
+    const face=ball(.185,0,0,0,'skin',head);face.scale.set(.94,1.16,1);
+    ball(.028,0,-.017,.182,'skin',head).scale.set(.8,1.16,.84);
+    const crown=mesh(new T.SphereGeometry(.198,24,16,0,Math.PI*2,0,1.23),'hair',head);crown.position.y=.045;
+    const nape=ball(.183,0,.024,-.082,'hair',head);nape.scale.set(1,maya?1.21:.97,.75);
+    for(let j=0;j<6;j++){
+      const lock=ball(.076,-.126+j*.047,.16+.035*Math.sin(j*.65),.08,'hair',head);
+      lock.scale.set(.67,1.43,.88);lock.rotation.z=maya?-.65:.83;
+    }
+    const eyes=group('eyelids',0,.011,0,head);
+    for(const side of [-1,1]){
+      ball(.036,side*.168,-.016,0,'skin',head).scale.y=1.47;
+      if(maya){
+        const lock=ball(.073,side*.161,-.005,-.009,'hair',head);
+        lock.scale.set(.93,2.63,1.6);lock.rotation.z=side*.13;
+        ball(.022,side*.177,-.099,.064,'gold',head);
+      }else{
+        const temple=ball(.058,side*.149,.082,.008,'hair',head);
+        temple.scale.set(.6,1.45,1.46);
+      }
+      ball(.028,side*.066,0,.166,'ink',eyes).scale.set(.84,1,.65);
+      ball(.007,side*.066-.006,.009,.183,'ivory',eyes);
+      const brow=ball(.041,side*.068,.069,.163,'hair',head);brow.scale.set(1,.26,.3);brow.rotation.z=side*(maya?-.19:.17);
+    }
+    const mouth=ball(.032,0,-.082,.171,'walnut',head);mouth.name='mouth';mouth.scale.set(1,.23,.28);
     const arms=[];
     for(const side of [-1,1]){
-      const arm=group('gesture',side*.22,1.14,0,g);arms.push(arm);
-      line([[0,0,0],[side*.10,-.23,.04],[side*.18,-.20,.22]],.065,color,arm);
-      const hand=ball(.072,side*.18,-.20,.24,'skin',arm);hand.scale.set(1,.5,1.2);
+      const active=inward===side;
+      const arm=group('gesture',side*.193,.369,0,chest);
+      const elbow=[side*.101,-.248,.039];
+      const forearm=group('elbow',...elbow,arm);
+      const wrist=active?[side*.122,.044,.238]:[side*.045,-.22,.117];
+      ball(.089,0,0,0,color,arm);
+      segment([0,0,0],elbow,.087,.066,color,arm);
+      ball(.067,0,0,0,color,forearm);
+      segment([0,0,0],wrist,.066,.05,color,forearm);
+      segment(wrist.map(v=>v*.86),wrist.map(v=>v*.93),.053,.053,'gold',forearm);
+      const palm=group('palm',...wrist,forearm);
+      palm.rotation.x=active?-.19:1.09;palm.rotation.y=side*.43;
+      ball(.061,0,0,.038,'skin',palm).scale.set(.96,.46,1.11);
+      for(let j=0;j<4;j++)ball(.014,(j-1.5)*.024,.008,.097,'skin',palm).scale.set(.9,.97,3.3-Math.abs(j-1.5)*.6);
+      ball(.023,-side*.052,.02,.042,'skin',palm).scale.z=1.7;
+      arms.push({arm,forearm,palm,active,side});
+      for(const joint of [arm,forearm,palm])batchJoint(joint);
     }
-    const mouth=ball(.025,0,-.085,.178,'ink',head);mouth.scale.set(1,.20,.22);
+    for(const joint of [g,chest,head])batchJoint(joint);
     const replyWave=group('reply-wave',0,1.94,.04,g),replyBars=[];
     for(let i=0;i<5;i++)replyBars.push(box(.018,.09,.018,(i-2)*.047,0,0,'warm',replyWave));
-    actors.push({g,head,arms,mouth,replyWave,replyBars});return g;
+    actors.push({g,chest,head,eyes,arms,mouth,replyWave,replyBars});
+    return g;
   }
-  actor('Maya',-.90,-.38,'ochre',.40).scale.setScalar(1.15);actor('Riven',.88,-.50,'teal',-.40).scale.setScalar(1.15);
+  actor('Maya',-.99,-.38,'ochre',.69).scale.setScalar(1.23);
+  actor('Riven',1.03,-.50,'teal',-.69).scale.setScalar(1.28);
   // Portrait stations echo the generated character cards from the app.
   const cards=[];
   for(const [i,x,color] of [[0,-3.08,'ochre'],[1,3.08,'teal']]){
@@ -77,8 +176,15 @@ export function createArtifact(T) {
     const shoulders=ball(.21,0,.06,.09,color,card);shoulders.scale.set(1.05,.85,.23);
     const face=ball(.13,0,.34,.09,'skin',card);face.scale.z=.35;
     const hair=ball(.135,0,.40,.09,'hair',card);hair.scale.set(1,.50,.4);
+    for(const side of [-1,1]){
+      ball(.013,side*.046,.333,.136,'ink',card);
+      if(i===0)ball(.042,side*.119,.33,.123,'hair',card).scale.set(.64,2.12,.39);
+      box(.034,.13,.017,side*.051,.13,.141,'gold',card).rotation.z=-side*.4;
+    }
+    ring(.228,.008,0,.251,.157,'cove',card);
     for(let j=0;j<3;j++)box(.34-j*.045,.014,.015,-j*.02,-.28-j*.10,.095,'gold',card);
     box(.035,1.25,.02,-.27,0,.09,'cyan',card);
+    batchJoint(card);
   }
   // Three-quarter lounge seating matches the artwork: look into the screen,
   // with the viewer's profile and relaxed posture visible beside the chair back.
@@ -168,8 +274,8 @@ export function createArtifact(T) {
   scanBand.position.set(0,.16,.12);sweep.add(scanBand);
   box(4.9,.018,.018,0,0,.14,'cyan',sweep);
   const detections=actors.map((a,i)=>{
-    const target=group(`scan-target-${i}`,a.g.position.x,1.55,.18,scan);
-    for(const x of [-.53,.53])for(const y of [-1.02,1.02]){
+    const target=group(`scan-target-${i}`,a.g.position.x,1.61,.18,scan);
+    for(const x of [-.67,.67])for(const y of [-1.13,1.13]){
       box(.19,.024,.018,x-Math.sign(x)*.095,y,0,'cyan',target);
       box(.024,.19,.018,x,y-Math.sign(y)*.095,0,'cyan',target);
     }
@@ -206,9 +312,9 @@ export function createArtifact(T) {
   const ease=(a,b,t)=>{const u=T.MathUtils.clamp((t-a)/(b-a),0,1);return u*u*(3-2*u);};
   let selected=null,selectionTime=0;
   const cardBase=cards.map(c=>c.position.y);
-  const warmLight=new T.PointLight(0xffc68b,3,7,2);warmLight.position.set(0,3.2,.5);model.add(warmLight);
-  const coolLight=new T.PointLight(0x83cddd,1.5,5,2);coolLight.position.set(0,1.7,-1.5);model.add(coolLight);
-  model.userData={...model.userData,displayBase:false,groundLevel:0,framingPoints,annotations,studioProfile:'paper',contactFootprint:false,initialYaw:.06,initialElevation:.23,
+  const warmLight=new T.PointLight(0xffc68b,3,7,2);warmLight.position.set(0,3.15,.64);model.add(warmLight);
+  const coolLight=new T.PointLight(0x6bcfff,1.5,5,2);coolLight.position.set(0,2.27,-1.10);model.add(coolLight);
+  model.userData={...model.userData,displayBase:false,groundLevel:0,framingPoints,annotations,studioProfile:'sceneverse',contactFootprint:false,initialYaw:.06,initialElevation:.23,
     setStep(index,elapsed){selected=Number.isInteger(index)&&index>=0&&index<4?index:null;selectionTime=elapsed;},
     animate(seconds){
       const starts=[0,2,7,14],lengths=[2,5,7,7];
@@ -227,15 +333,31 @@ export function createArtifact(T) {
       viewerLegs.forEach(({thigh,shin})=>{thigh.position.y=.50;thigh.rotation.x=-Math.PI/2;shin.rotation.x=Math.PI/2;});
       viewerArms.forEach((arm,i)=>{arm.rotation.x=viewerSpeaking&&i===1?-.24+Math.sin(t*2)*.08:0;});
       const connected=ease(6.5,7,t)*(1-ease(22.5,24,t));
+      warmLight.position.x=.85*(ease(16.7,17.5,t)*(1-ease(20,21,t))-ease(9.7,10.5,t)*(1-ease(13,14,t)));
       gateway.visible=connected>.05;
       actors.forEach((a,i)=>{
         const responding=reply===i;
-        a.g.rotation.y=T.MathUtils.lerp(actorYaws[i],facingViewer[i],connected);
-        a.head.rotation.x=responding?Math.sin(t*3)*.045:0;
-        a.head.rotation.y=responding?Math.sin(t*1.5)*.04:0;
-        a.arms[0].rotation.x=responding?-.30+Math.sin(t*2.5)*.13:0;
-        a.arms[1].rotation.z=responding?Math.sin(t*2)*.07:0;
-        a.mouth.scale.y=responding?.25+.85*Math.abs(Math.sin(t*8)):.20;
+        const onset=i===0?10:17,phrase=t-onset;
+        const speaking=ease(0,.42,phrase)*(1-ease(3.4,4,phrase));
+        const listening=ease(-3,-2.6,phrase)*(1-ease(-.6,0,phrase));
+        const pulse=speaking*(.65+.35*Math.sin(phrase*4));
+        const blink=(t+i*1.6)%3.74;
+        a.eyes.scale.y=1-.95*ease(1.6,1.68,blink)*(1-ease(1.68,1.8,blink));
+        const turn=T.MathUtils.lerp(actorYaws[i],facingViewer[i],connected);
+        a.g.rotation.y=turn*.59;
+        a.chest.rotation.y=turn*.20;
+        a.chest.rotation.x=.05*listening+.025*pulse;
+        a.head.rotation.y=turn*.21+.12*(1-connected)*(i===0?1:-1);
+        a.head.rotation.x=.15*connected+.068*pulse+.065*listening*Math.sin(phrase*4);
+        a.head.rotation.z=(i===0?-1:1)*(.09*listening+.045*pulse);
+        for(const {arm,forearm,palm,active,side} of a.arms){
+          arm.rotation.z=side*(active?.07+.15*pulse:.02);
+          arm.rotation.x=active?-.15*pulse:.08*listening;
+          forearm.rotation.x=active?(i===0?-.15:.28)-.48*pulse+.2*listening:-.20*pulse;
+          palm.rotation.x=active?-.19-.32*pulse:1.09;
+          palm.rotation.z=side*(active?.23+.38*pulse:0);
+        }
+        a.mouth.scale.y=.21+.58*speaking*Math.abs(Math.sin(phrase*9));
         a.replyWave.visible=responding;
         a.replyBars.forEach((bar,j)=>{bar.scale.y=.4+1.5*Math.abs(Math.sin(t*4+j));});
       });
@@ -243,7 +365,7 @@ export function createArtifact(T) {
       bars.forEach((bar,i)=>{const h=viewerSpeaking?.08+.28*Math.abs(Math.sin(t*3+i*.7)):.025;bar.scale.y=h/.22;bar.position.y=h/2;});
       cards.forEach((card,i)=>{card.position.y=cardBase[i]+(reply===i?.04:0);});
     },
-    setTheme(theme){const dark=theme==='dark';model.userData.studioLightScale=dark?.82:1;warmLight.intensity=dark?4:1.3;coolLight.intensity=dark?1.8:.5;materials.cyan.emissiveIntensity=dark?1.4:.45;materials.warm.emissiveIntensity=dark?2:.7;}
+    setTheme(theme){const dark=theme==='dark';model.userData.studioLightScale=dark?.82:1;warmLight.intensity=dark?4.2:3.5;coolLight.intensity=dark?2.7:2;materials.cyan.emissiveIntensity=dark?1.4:.75;materials.warm.emissiveIntensity=dark?2.35:1.55;}
   };
   model.userData.animate(0);model.userData.setTheme('light');return model;
 }

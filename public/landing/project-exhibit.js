@@ -202,7 +202,9 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
         const halfWidth = speechBubble.offsetWidth / 2, bubbleHeight = speechBubble.offsetHeight;
         const anchorX = point.x * width / 100;
         const x = Math.max(halfWidth + 12, Math.min(width - halfWidth - 12, anchorX));
-        const y = Math.max(bubbleHeight + 12, Math.min(height - 16, point.y * height / 100 - 12));
+        // On a narrow stage the viewer's question would cover the actor behind the seat.
+        const y = width <= 550 ? bubbleHeight + 12
+          : Math.max(bubbleHeight + 12, Math.min(height - 16, point.y * height / 100 - 12));
         speechBubble.style.left = `${x}px`;
         speechBubble.style.top = `${y}px`;
         speechBubble.style.setProperty('--speech-tail', `${Math.max(16, Math.min(halfWidth * 2 - 16, anchorX - x + halfWidth))}px`);
@@ -356,7 +358,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   window.addEventListener('pageshow', () => scene?.setActive(requested === '3d'));
   applyTheme();
   pauseLabel();
-  if ((['85', '86', '87'].includes(exhibit.dataset.number) && query.get('view') === '3d')
+  if ((['7', '15', '29', '30', '43', '54', '67', '85', '86', '87'].includes(exhibit.dataset.number) && query.get('view') === '3d')
       || (exhibit.dataset.number === '87' && query.get('view') === 'film')) {
     modes.find(button => button.dataset.mode === '3d').click();
   }

@@ -10,7 +10,17 @@ export function buildDustbinHouse(T,k){
  slab(10.7,10.6,.23,0,.10,1.35,'stone',root,.16);
  // Staggered boards with restrained seams, a thin walnut fascia and brass reveal.
  box(10.50,.14,.05,0,.16,6.57,'walnut');box(10.50,.016,.04,0,.23,6.59,'brass');
- for(let j=0;j<35;j++)for(let i=0;i<11;i++){const start=-5.245+i*1.05-(j%2)*.525,left=Math.max(-5.245,start),right=Math.min(5.245,start+1.05),z=-3.75+j*.30;if(right>left)box(right-left-.008,.035,.294,(left+right)/2,.244,z,'oak');}
+ const planks=['oak','honeyOak','whiteOak'];
+ m.honeyOak=m.oak.clone();m.honeyOak.color.setHex(0xefdfd1);
+ m.whiteOak=m.oak.clone();m.whiteOak.color.multiplyScalar(1.16);
+ for(let j=0;j<35;j++)for(let i=0;i<11;i++){const start=-5.245+i*1.05-(j%2)*.525,left=Math.max(-5.245,start),right=Math.min(5.245,start+1.05),z=-3.75+j*.30;if(right>left)box(right-left-.008,.035,.294,(left+right)/2,.244,z,planks[(j*7+i*5+i*j)%3]);}
+ // Inlaid brass studs connect each drop-off to the dark line through the hall.
+ box(.068,.004,5.45,0,.263,-.9+5.45/2,'route');
+ for(const [x,z] of [[-2.65,2.05],[-2.4,-.9],[1.85,-.9]]){
+  box(Math.abs(x),.004,.068,x/2,.263,z,'route');
+  for(let j=0;j<Math.abs(x)/.45;j++)disk(.026,.004,Math.sign(x)*j*.45,.267,z,'gold');
+  disk(.20,.006,x,.265,z,'route');disk(.142,.006,x,.269,z,'gold');disk(.108,.006,x,.273,z,'coral');
+ }
  // Rear wall has real openings: garden window on the left and a paneled entry door.
  box(10.45,.72,.19,0,.62,-3.70,'cream');box(10.45,.40,.19,0,3.07,-3.70,'cream');
  for(const [x,w] of [[-4.88,.68],[1.925,6.55]])box(w,1.90,.19,x,1.91,-3.70,'cream');
@@ -83,6 +93,10 @@ export function buildDustbinHouse(T,k){
  for(const [x,y,w,h] of [[1.40,2.17,.52,.72],[-.83,2.15,.42,.57]]){rounded(w,h,.04,x,y,-3.56,'walnut');rounded(w-.06,h-.06,.02,x,y,-3.53,'page');const art=ball(.13,x,y,-3.51,'coral');art.scale.set(.8,1,.05);}
  plant(4.49,.27,.80,1.6);plant(-4.75,.27,3.18,1.35);
  // Small charging station at the front, with a single subtle status light.
- slab(1.31,.82,.025,0,.28,4.97,'sageDark',root,.18);box(.90,.17,.12,0,.36,5.30,'walnut');ball(.023,.31,.38,5.37,'light');
+ slab(1.31,.82,.025,0,.28,4.97,'sageDark',root,.18);
+ for(const side of [-1,1]){
+  slab(.054,.57,.008,.56*side,.302,4.96,'brass',root,.015);
+  for(let i=0;i<3;i++)box(.063,.012,.026,side*(.29+.087*i),.309,5.29,'light');
+ }
  return {obstacles,rod,soft,plant,chair};
 }

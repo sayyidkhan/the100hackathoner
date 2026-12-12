@@ -17,3 +17,16 @@ test('authored courier, visible parcel and progress can seek deterministically',
  root.userData.animate(11);const pose=actor.position.clone();assert.equal(parcel.visible,true);root.userData.animate(22);assert.equal(parcel.visible,false);assert.equal(root.getObjectByName('vanita-delivered-parcel').visible,true);root.userData.animate(11);assert.ok(actor.position.distanceTo(pose)<1e-8);root.userData.animate(0);assert.equal(root.getObjectByName('vanita-delivered-parcel').visible,false);
  console.log({meshes,triangles});
 });
+test('paused opening frame shows the courier and reset happens while invisible',()=>{
+ const root=createArtifact(T,{courier:source});
+ const actor=root.getObjectByName('vanita-courier'),pickup=root.getObjectByName('vanita-pickup-parcel');
+ assert.ok(actor.visible && pickup.visible);
+ const start=actor.position.clone();
+ root.userData.animate(27);
+ assert.equal(actor.visible,false);
+ root.userData.animate(27.5);
+ assert.ok(actor.visible && pickup.visible);
+ assert.ok(actor.position.distanceTo(start)<1e-8);
+ assert.equal(vanitaMoment(27.5).opacity,.5);
+ assert.equal(vanitaMoment(VANITA_CYCLE).opacity,1);
+});

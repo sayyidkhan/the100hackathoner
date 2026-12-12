@@ -5,6 +5,24 @@ import {createArtifact,dustbinMoment,DUSTBIN_CYCLE} from '../../public/landing/a
 const names=['study','living','kitchen'];
 const approx=(a,b,eps=1e-7)=>assert(a.distanceTo(b)<eps,`${a.toArray()} differs from ${b.toArray()}`);
 
+test('guided camera opens at the branded face, follows pickups and loops smoothly',()=>{
+ const root=createArtifact(T),robot=root.getObjectByName('uncle-dustbin-robot');
+ const cue=t=>{root.userData.animate(t);return root.userData.cameraCue;};
+ const dock=cue(0);
+ assert.equal(robot.rotation.y,0);
+ assert.equal(root.userData.restartGuidedCamera,true);
+ assert.equal(dock.z,robot.position.z);
+ const wide=cue(6);
+ assert(dock.elevation<wide.elevation&&dock.distance<wide.distance);
+ for(const t of [11.65,23.65,36.65]){
+  const shot=cue(t);
+  assert(shot.distance<wide.distance);
+  assert(Math.hypot(shot.x-robot.position.x,shot.z-robot.position.z)<.55);
+  cue(44);assert.deepEqual(cue(t),shot);
+ }
+ assert.deepEqual(cue(DUSTBIN_CYCLE),dock);
+});
+
 test('House collection remains deterministic through pause, replay, seeking and gallery transforms',()=>{
  const root=createArtifact(T),robot=root.getObjectByName('uncle-dustbin-robot');
  assert.equal(root.userData.artifactId,29);assert(root.userData.realTimeAnimation);

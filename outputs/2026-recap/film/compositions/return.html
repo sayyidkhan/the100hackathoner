@@ -1,0 +1,42 @@
+<template><style>
+#root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);--ink:#fff8e9;--hot:#ffbf48;--bg:#0d100f;--muted:#d5c9b5;font-family:Mono,monospace}
+     
+#root *{box-sizing:border-box}#root img{width:100%;height:100%;display:block;object-fit:cover}
+#root .still,#root .mat,#root .rail,#root .top,#root .type,#root .chip,#root .seal,#root .mask,#root .montage,#root .mid,#root .extra{position:absolute}
+#root .top{top:197px;left:112px;right:128px;z-index:7;line-height:1.16}
+#root .line{font:32px Mono,monospace;letter-spacing:1px;color:var(--hot);display:flex;align-items:center;gap:22px}
+#root .line:before{content:'';width:45px;height:6px;background:currentColor}
+#root .name{font:66px Display,Arial;letter-spacing:-3px;margin-top:11px;white-space:nowrap}
+#root .mat{left:0;top:375px;width:1080px;height:696px;overflow:hidden;background:#111}
+#root .mat.print{top:378px;left:70px;width:940px;height:690px;border:14px solid #fff9ec;box-shadow:0 17px 42px #0006}
+#root .mat.square{top:355px;left:174px;width:730px;height:730px;border:11px solid #fff9ec;box-shadow:0 17px 40px #0005}
+#root .still{inset:0;overflow:hidden}
+#root .type{z-index:8;top:1110px;left:85px;width:880px;text-align:center;letter-spacing:-2px}
+#root .roman{font:73px/1.12 Display,Arial;letter-spacing:-3px}
+#root .it{font:italic 110px/.98 Serif,Georgia;color:var(--hot);letter-spacing:-3px}
+#root .rail{display:flex;gap:12px;left:-220px;top:1484px;height:312px;padding:19px 0;border-top:2px solid #90867066;border-bottom:2px solid #90867066}
+#root .rail img{width:303px;opacity:.61}
+#root .chip{top:1396px;font:30px Mono,monospace;letter-spacing:3px;left:110px;color:var(--muted);right:112px;display:flex;justify-content:space-between}
+#root .extra{top:0;left:0;z-index:3} #root .spread{display:flex;gap:14px;margin:0;left:70px;top:381px;width:940px;height:690px;position:absolute}
+#root .side{width:463px;height:100%;overflow:hidden;position:relative;border:12px solid #fffaf0;box-shadow:0 12px 25px #0003}
+#root .side img{position:absolute;max-width:none;object-fit:fill;height:auto}
+#root .side.l img{width:305%;top:-15%;left:-39%}
+#root .side.r img{width:164%;top:-4%;left:-9%}
+#root .montage{top:355px;left:-35px;width:1150px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#root .montage img,#root .total{height:230px;min-width:0}
+#root .total{background:var(--hot);color:#151411;font:55px Display,Arial;display:grid;place-items:center}
+#root .seal{font:36px Mono,monospace;left:0;width:100%;bottom:47px;color:var(--muted);text-align:center}
+#root video{object-fit:cover}
+</style><div id="root"  data-composition-id="return" data-width="1080" data-height="1920" data-layout-allow-overlap data-layout-allow-overflow><div class="top"><div class="line">#84   /   SINGAPORE</div><div class="name" style="font-size:60px">AI Voice Hackathon</div></div><div class="cover cover0" style="position:absolute;inset:0;overflow:hidden"><img alt="" src="assets/84a.jpg" style="object-position:42% 44%"><div style="position:absolute;inset:0;background:linear-gradient(180deg,#080b0dee 0%,#080b0dbb 16%,#080b0d19 29%,#080b0d00 44%,#080b0dd9 59%,#080b0d 84%)"></div></div><div style="position:absolute;inset:0;background:#090a0caa"></div><div class="mat  plate1" data-layout-allow-overflow style=""><div class="still plate1in"><video id="return-clip2" class="clip" data-start="0" data-duration="2.3" data-track-index="5" muted playsinline src="assets/room.mp4" style="width:100%;height:100%"></video></div></div><div class="mat  plate2" data-layout-allow-overflow style=""><div class="still plate2in"><video id="return-clip3" class="clip" data-start="2.14" data-duration="2.4" data-track-index="6" muted playsinline src="assets/demo.mp4" style="width:100%;height:100%"></video></div></div><div class="mat print plate3" data-layout-allow-overflow style=""><div class="still plate3in"><img alt="" src="assets/84b.jpg" style="object-position:50% 49%"></div></div><div class="extra reveal" style="background:#0d100f;top:177px;width:1080px;height:181px;padding:20px 110px;z-index:9"><div class="line">#84   /   BEST USE OF CHATGPT LIVE</div><div class="name">Serverpocalypse</div></div><div class="chip" style="border-top:2px solid #9995;padding-top:26px"><span>WIN   13 / 14</span><span>2026</span></div><div class="clip" id="return-caption-0" data-start="0" data-duration="2.780" data-track-index="1"><div class="type words0"><div class="roman" style="font-size:62px">Back in that room,</div><div class="it" style="font-size:93px">they picked again.</div></div></div><div class="clip" id="return-caption-1" data-start="2.78" data-duration="1.660" data-track-index="1"><div class="type words1"><div class="roman" style="font-size:78px">The slide</div><div class="it" style="font-size:113px">changed.</div></div></div><div class="clip" id="return-caption-2" data-start="4.44" data-duration="1.560" data-track-index="1"><div class="type words2"><div class="roman" style="font-size:78px">That’s</div><div class="it" style="font-size:113px">us.</div></div></div></div><script>const tl=gsap.timeline({paused:true});
+tl.fromTo(".top",{"x":-23},{"x":0,"duration":0.3,"ease":"power3.out","immediateRender":true},0);
+tl.fromTo(".cover0 img",{"scale":1},{"scale":1.1,"duration":6,"ease":"none","immediateRender":true},0);
+tl.fromTo(".plate1in",{"scale":1.005},{"scale":1.09,"duration":6,"ease":"none","immediateRender":true},0);
+tl.fromTo(".plate2",{"opacity":0,"y":0,"rotation":5,"scale":1.06},{"opacity":1,"y":0,"rotation":0,"scale":1,"duration":0.12,"ease":"power3.out","immediateRender":true},2.14);
+tl.fromTo(".plate2in",{"scale":1.005},{"scale":1.09,"duration":3.86,"ease":"none","immediateRender":true},2.14);
+tl.fromTo(".plate3",{"opacity":0,"y":130,"rotation":3,"scale":0.91},{"opacity":1,"y":0,"rotation":-2,"scale":1,"duration":0.28,"ease":"power3.out","immediateRender":true},4.37);
+tl.fromTo(".plate3in",{"scale":1.005},{"scale":1.02,"duration":1.63,"ease":"none","immediateRender":true},4.37);
+tl.fromTo(".reveal",{"opacity":0},{"opacity":1,"duration":0.12,"ease":"power3.out","immediateRender":true},4.07);
+tl.fromTo(".words0",{"y":15},{"y":0,"duration":0.22,"ease":"power3.out","immediateRender":true},0);
+tl.fromTo(".words1",{"y":15},{"y":0,"duration":0.22,"ease":"power3.out","immediateRender":true},2.78);
+tl.fromTo(".words2",{"y":15},{"y":0,"duration":0.22,"ease":"power3.out","immediateRender":true},4.44);
+window.__timelines["return"]=tl;</script></template>

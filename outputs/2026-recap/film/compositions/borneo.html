@@ -1,0 +1,39 @@
+<template><style>
+#root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);--ink:#fff8e9;--hot:#ffbf48;--bg:#0d100f;--muted:#d5c9b5;font-family:Mono,monospace}
+     #root{--bg:#f1e9d7;--ink:#191a17;--hot:#ae331b;--muted:#564c42}
+#root *{box-sizing:border-box}#root img{width:100%;height:100%;display:block;object-fit:cover}
+#root .still,#root .mat,#root .rail,#root .top,#root .type,#root .chip,#root .seal,#root .mask,#root .montage,#root .mid,#root .extra{position:absolute}
+#root .top{top:197px;left:112px;right:128px;z-index:7;line-height:1.16}
+#root .line{font:32px Mono,monospace;letter-spacing:1px;color:var(--hot);display:flex;align-items:center;gap:22px}
+#root .line:before{content:'';width:45px;height:6px;background:currentColor}
+#root .name{font:66px Display,Arial;letter-spacing:-3px;margin-top:11px;white-space:nowrap}
+#root .mat{left:0;top:375px;width:1080px;height:696px;overflow:hidden;background:#111}
+#root .mat.print{top:378px;left:70px;width:940px;height:690px;border:14px solid #fff9ec;box-shadow:0 17px 42px #0006}
+#root .mat.square{top:355px;left:174px;width:730px;height:730px;border:11px solid #fff9ec;box-shadow:0 17px 40px #0005}
+#root .still{inset:0;overflow:hidden}
+#root .type{z-index:8;top:1110px;left:85px;width:880px;text-align:center;letter-spacing:-2px}
+#root .roman{font:73px/1.12 Display,Arial;letter-spacing:-3px}
+#root .it{font:italic 110px/.98 Serif,Georgia;color:var(--hot);letter-spacing:-3px}
+#root .rail{display:flex;gap:12px;left:-220px;top:1484px;height:312px;padding:19px 0;border-top:2px solid #90867066;border-bottom:2px solid #90867066}
+#root .rail img{width:303px;opacity:.61}
+#root .chip{top:1396px;font:30px Mono,monospace;letter-spacing:3px;left:110px;color:var(--muted);right:112px;display:flex;justify-content:space-between}
+#root .extra{top:0;left:0;z-index:3} #root .spread{display:flex;gap:14px;margin:0;left:70px;top:381px;width:940px;height:690px;position:absolute}
+#root .side{width:463px;height:100%;overflow:hidden;position:relative;border:12px solid #fffaf0;box-shadow:0 12px 25px #0003}
+#root .side img{position:absolute;max-width:none;object-fit:fill;height:auto}
+#root .side.l img{width:305%;top:-15%;left:-39%}
+#root .side.r img{width:164%;top:-4%;left:-9%}
+#root .montage{top:355px;left:-35px;width:1150px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#root .montage img,#root .total{height:230px;min-width:0}
+#root .total{background:var(--hot);color:#151411;font:55px Display,Arial;display:grid;place-items:center}
+#root .seal{font:36px Mono,monospace;left:0;width:100%;bottom:47px;color:var(--muted);text-align:center}
+#root video{object-fit:cover}
+</style><div id="root"  data-composition-id="borneo" data-width="1080" data-height="1920" data-layout-allow-overlap data-layout-allow-overflow><div class="top"><div class="line">#79   /   1ST RUNNER-UP</div><div class="name" style="font-size:66px">Long Taa</div></div><div class="mat  plate0" data-layout-allow-overflow style=""><div class="still plate0in"><img alt="" src="assets/road.webp" style="object-position:50% 50%"></div></div><div class="mat square plate1" data-layout-allow-overflow style=""><div class="still plate1in"><img alt="" src="assets/79e.jpg" style="object-position:50% 38%"></div></div><div class="mat square plate2" data-layout-allow-overflow style=""><div class="still plate2in"><img alt="" src="assets/79c.jpg" style="object-position:50% 50%"></div></div><div class="rail" data-layout-allow-overflow><img alt="" src="assets/66a.jpg" style="object-position:50% 50%"><img alt="" src="assets/71b.jpg" style="object-position:50% 50%"><img alt="" src="assets/75b.jpg" style="object-position:50% 50%"><img alt="" src="assets/79e.jpg" style="object-position:50% 50%"><img alt="" src="assets/80a.jpg" style="object-position:50% 50%"><img alt="" src="assets/84b.jpg" style="object-position:50% 50%"><img alt="" src="assets/85a.jpg" style="object-position:50% 50%"></div><div class="chip" style=""><span>WIN   11 / 14</span><span>2026</span></div><div class="clip" id="borneo-caption-0" data-start="0" data-duration="3.000" data-track-index="1"><div class="type words0"><div class="roman" style="font-size:69px">We built a guide</div><div class="it" style="font-size:113px">to Long Taa.</div></div></div></div><script>const tl=gsap.timeline({paused:true});
+tl.fromTo(".top",{"x":-23},{"x":0,"duration":0.3,"ease":"power3.out","immediateRender":true},0);
+tl.fromTo(".plate0in",{"scale":1.005},{"scale":1.09,"duration":3,"ease":"none","immediateRender":true},0);
+tl.fromTo(".plate1",{"opacity":0,"y":130,"rotation":0,"scale":0.91},{"opacity":1,"y":0,"rotation":-5,"scale":1,"duration":0.28,"ease":"power3.out","immediateRender":true},0.68);
+tl.fromTo(".plate1in",{"scale":1.005},{"scale":1.09,"duration":2.32,"ease":"none","immediateRender":true},0.68);
+tl.fromTo(".plate2",{"opacity":0,"y":130,"rotation":9,"scale":0.91},{"opacity":1,"y":0,"rotation":4,"scale":1,"duration":0.28,"ease":"power3.out","immediateRender":true},1.86);
+tl.fromTo(".plate2in",{"scale":1.005},{"scale":1.09,"duration":1.14,"ease":"none","immediateRender":true},1.86);
+tl.fromTo(".rail",{"x":-280},{"x":0,"duration":3,"ease":"none","immediateRender":true},0);
+tl.fromTo(".words0",{"y":15},{"y":0,"duration":0.22,"ease":"power3.out","immediateRender":true},0);
+window.__timelines["borneo"]=tl;</script></template>
