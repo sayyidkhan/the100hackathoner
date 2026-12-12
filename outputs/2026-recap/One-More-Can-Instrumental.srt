@@ -50,8 +50,8 @@ a stand-in for the boss.
 
 11
 00:00:21,000 --> 00:00:22,500
-I built a data centre
-game. My prize?
+A data centre game.
+My prize?
 
 12
 00:00:22,500 --> 00:00:25,000
@@ -70,7 +70,7 @@ Top 20 of 200.
 15
 00:00:29,000 --> 00:00:32,000
 We made the top 30.
-The idea’s still secret.
+I kept the idea secret.
 
 16
 00:00:32,000 --> 00:00:34,000
@@ -84,7 +84,7 @@ Buzo won.
 
 18
 00:00:36,000 --> 00:00:39,000
-Six hours by 4WD.
+Six hours off-road.
 We built the guide.
 
 19
@@ -109,8 +109,8 @@ us.
 
 23
 00:00:48,000 --> 00:00:50,000
-We brought a forest
-to a payments hackathon.
+A tiny forest.
+A Stripe checkout.
 
 24
 00:00:50,000 --> 00:00:52,000
@@ -120,12 +120,12 @@ Four books.
 25
 00:00:52,000 --> 00:00:54,500
 One win. One loss.
-Same two thumbs up.
+Same pose.
 
 26
 00:00:54,500 --> 00:00:57,000
-For my book…
-which one did I lose?
+Can you tell
+which one I lost?
 
 27
 00:00:57,000 --> 00:01:00,000

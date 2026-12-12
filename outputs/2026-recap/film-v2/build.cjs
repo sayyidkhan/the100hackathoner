@@ -27,15 +27,15 @@ const caps=[
 [[0,'Gig cancelled?','We checked first.']],
 [[0,'I went solo.','My bot took sick calls.']],
 [[0,'One hour to build','a stand-in for the boss.']],
-[[0,'I built a data centre','game. My prize?'],[1.5,'','One sock.']],
+[[0,'A data centre game.','My prize?'],[1.5,'','One sock.']],
 [[0,'We lost with Buzo.','We tried again.'],[2,'A month later…','Top 20 of 200.']],
-[[0,'We made the top 30.','The idea’s still secret.']],
+[[0,'We made the top 30.','I kept the idea secret.']],
 [[0,'We pitched nightlife','to family offices.'],[2,'This time,','Buzo won.']],
-[[0,'Six hours by 4WD.','We built the guide.']],
+[[0,'Six hours off-road.','We built the guide.']],
 [[0,'My comic became','a crow over a 3D city.']],
 [[0,'Back in that room,','they picked again.'],[2,'The slide','changed.'],[4,'That’s','us.']],
-[[0,'We brought a forest','to a payments hackathon.'],[2,'Our prize?','Four books.']],
-[[0,'One win. One loss.','Same two thumbs up.'],[2.5,'For my book…','which one did I lose?']],
+[[0,'A tiny forest.','A Stripe checkout.'],[2,'Our prize?','Four books.']],
+[[0,'One win. One loss.','Same pose.'],[2.5,'Can you tell','which one I lost?']],
 [[0,'87 down. 13 to go.','One more, can?']]]
 let hosts='',clock=0,subs='',count=0
 const time=s=>new Date(Math.round(s*1000)).toISOString().slice(11,23).replace('.',',')
@@ -68,8 +68,8 @@ const css=`
 #root .extra{top:0;left:0;z-index:3} #root .spread{display:flex;gap:14px;margin:0;left:70px;top:367px;width:940px;height:875px;position:absolute}
 #root .side{width:463px;height:100%;overflow:hidden;position:relative;border:12px solid #fffaf0;box-shadow:0 12px 25px #0003}
 #root .side img{position:absolute;max-width:none;object-fit:fill;height:auto}
-#root .side.l img{width:375%;top:-17%;left:-60%}
-#root .side.r img{width:193%;top:-2%;left:-16%}
+#root .side.l img{width:340%;top:-12%;left:-28%}
+#root .side.r img{width:182%;top:-2%;left:-14%}
 #root .montage{top:386px;left:24px;width:1032px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 #root .montage img,#root .total{height:273px;min-width:0}
 #root .total{background:var(--hot);color:#151411;font:55px Display,Arial;display:grid;place-items:center}
@@ -112,19 +112,19 @@ for(let i=0;i<scenes.length;i++){
  }
  if(i===0){card('room.mp4','',0,0,'50% 50%',1.1);hero('84a',16/9,.18,.02,.628,2,.96,true)}
  if(i===1){card('50a','square',0,-1,'50% 50%',1.055)}
- if(i===2){hero('52d',1,.19,.405,.65,0,1.05,true)}
- if(i===3){hero('52c',1,0,.44,.82,0,1.09);card('52a','square',2,-2,'50% 50%',1.02)}
- if(i===4){hero('54b',4/3,.36,.1,.64,0,.96)}
+ if(i===2){hero('52d',1,.211,.457,.622,0,1.035,true)}
+ if(i===3){hero('52c',1,0,.49,.82,0,1.045);card('52a','square',2,-2,'50% 50%',1.02)}
+ if(i===4){hero('54a',4/3,.172,.312,.495,0,1.055)}
  if(i===5){hero('57b',1440/1085,.032,.20,.48,0,1.045)}
  if(i===6){card(a,'print',0,1);card(b,'square',1.5,-2)}
  if(i===7){card(a,'print',0,-2,'50% 50%',1.065);card(b,'square',1.5,2,'50% 40%',1.01)}
  if(i===8){hero('55a',1,.28,.052,.65,0,1.08);card(b,'print',2,-1,'50% 44%',1.005)}
- if(i===9){hero('71b',3018/2260,.125,.20,.475,0,1.12)}
+ if(i===9){hero('71b',3018/2260,.113,.124,.495,0,1.055)}
  if(i===10){hero('75b',1,.254,.245,.516,0,.96,true);card(b,'square',2,2,'50% 50%',1.015)}
  if(i===11){hero('79e',1536/2037,0,.141,1,0,1.045,true)}
  if(i===12){hero('80a',4/3,.167,.006,.72,0,1.055)}
- if(i===13){card('room.mp4');card('demo.mp4','',2);hero(b,1448/815,.192,.314,.455,4,.95);html+='<div class="extra reveal" style="background:#0d100f;top:177px;width:1080px;height:181px;padding:20px 86px;z-index:9"><div class="line">#84   /   BEST USE OF CHATGPT LIVE</div><div class="name">Serverpocalypse</div></div>';add('reveal',{opacity:0},{opacity:1},4,.08)}
- if(i===14){big('store','26% 40%');html+='<div style="position:absolute;inset:0;background:#04161090"></div>';card(a,'print',0,1.5);hero(b,3589/3024,.27,.179,.62,1.5,1.04,true)}
+ if(i===13){card('room.mp4');card('demo.mp4','',2);hero(b,1448/815,.231,.23,.534,4,.976);html+='<div class="extra reveal" style="background:#0d100f;top:177px;width:1080px;height:181px;padding:20px 86px;z-index:9"><div class="line">#84   /   BEST USE OF CHATGPT LIVE</div><div class="name">Serverpocalypse</div></div>';add('reveal',{opacity:0},{opacity:1},4,.08)}
+ if(i===14){big('store','26% 40%');html+='<div style="position:absolute;inset:0;background:#04161090"></div>';card(a,'print',0,1.5);hero(b,3589/3024,.03,.191,.924,1.5,1.045,true)}
  if(i===15){html+='<div style="position:absolute;left:539px;top:0;bottom:0;width:2px;background:#705b3922;box-shadow:0 0 35px 8px #705b391c"></div>';html+='<div class="spread"><div class="side l">'+pic('57b')+'</div><div class="side r">'+pic(b)+'</div></div>';add('l',{x:-80,rotation:-5},{x:0,rotation:-1},0,.4);add('r',{x:110,rotation:6},{x:0,rotation:1},.24,.4);add('spread',{scale:1.06},{scale:1},.7,3.8,'none')}
  if(i===16){html+='<div class="montage">'+assets.map((x,j)=>pic(x,['50% 50%','62% 70%','13% 65%','34% 46%','0% 45%','50% 50%','50% 45%','56% 30%','21% 50%','35% 40%','56% 45%','55% 30%','62% 40%','73% 42%'][j])).join('')+'<div class="total">14</div></div>';add('montage',{scale:1.07},{scale:1},0,.87);html+='<div class="seal" style="bottom:275px">@sayyid.hacks</div>'}
  if(win(i))html+='<div class="meter">'+Array.from({length:14},(_,j)=>'<i class="'+(j<i?'done':'')+'"></i>').join('')+'</div>'

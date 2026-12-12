@@ -1,4 +1,7 @@
-# One more, can?
-A 60-second photo memoir on a 1080 × 1920 canvas, 30 fps, 1,800 frames. Keep viewers waiting for the change of slide, then let two identical poses call the idea of a win into question.
-Use black #101210, paper #f5efdf and a single amber accent #ffbf48. Set display text in Archivo Black, 64–94px, and EB Garamond italic at 88–124px. The archive number is 30–36px Space Mono. Photographic prints have 12–18px borders, rotation of up to 6 degrees and 40px shadows at 34% opacity. Photos slide on over 10 frames with power3.out and the camera pushes in by 5–12% per shot. Hard cuts at the award reveals. Avoid blurry duplicates, platform overlays, progress bars, trophy emoji and invented results.
-The source of truth for the 17 consecutive shot lengths, gestures and sound is beats.json. The 30 caption cues in the adjacent SRT follow the Roger take. The personal listening mix uses the instrumental intro of the supplied reel. The separate clean export is for adding music at posting. Inspect every scene, especially the paired portraits, both competition tracks, the two streamed clips and the final contact sheet.
+# One More, Can? · Instrumental edition
+
+Sixty seconds at 30 fps in 1080 × 1920 portrait. The soundtrack is an original 120 bpm instrumental with piano, strings and percussion, composed in sound.py. No narration or reference recording is in the mix. The music holds for the sock and drops out before the slide changes at 46 seconds.
+
+The award, project name and counter sit outside the photo. Stage and team photos have individual crop coordinates in build.cjs. The two thumbs-up portraits bookend the year. The close pairs the 14 images with the question “One more, can?”
+
+Run node build.cjs to rebuild the 17 scenes, beats.json and the timed captions. The pre-mixed instrumental is in assets/instrumental.wav. Rebuilding the score requires Python with NumPy and SciPy and the locally installed GarageBand String Ensemble. The first narrated cut remains in the sibling film directory.
