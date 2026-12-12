@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import * as T from '../../public/landing/vendor/three.module.js';
 import {createCoastalTrail,createCoastalWalk,coastalJourney,COASTAL_ARRIVAL} from '../../public/landing/artifacts/anginombak-walk.js';
+import {createArtifact} from '../../public/landing/artifacts/anginombak.js';
 
 test('Both walkers stay on the drawn trail, advance toward the pin, and stay separated',()=>{
   const curve=createCoastalTrail(T),walk=createCoastalWalk(T,()=>0);
@@ -36,4 +38,35 @@ test('Reset and time seeking deterministically restore the journey',()=>{
   assert.deepEqual(walk(12),walk(12));
   assert.equal(coastalJourney(0).pinScale,0);
   assert.deepEqual(walk(NaN),start);
+});
+
+test('opening follows the pair, reveals the complete atlas and preserves the original shadow bake',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const model=createArtifact(T);
+  const {animate,showStill,bakedAOPromise}=model.userData;
+  assert.equal(await bakedAOPromise,true);
+  const dad=model.getObjectByName('coastal-father');
+  const kid=model.getObjectByName('coastal-child');
+  const opening=model.userData.cameraCue;
+  assert.ok(opening.distance<.3);
+  for(const actor of [dad,kid]){
+    assert(Math.hypot(actor.position.x-opening.x,actor.position.z-opening.z)<.45);
+  }
+  let previous=opening.distance;
+  for(let second=0;second<=9;second+=.125){
+    animate(second);
+    const {cameraCue}=model.userData;
+    assert(Object.values(cameraCue).every(Number.isFinite));
+    assert(cameraCue.distance>=previous);
+    previous=cameraCue.distance;
+  }
+  assert.equal(previous,1);
+  showStill();
+  assert.equal(model.userData.cameraCue,null);
+  const frozen=dad.position.clone();
+  animate(22);
+  showStill();
+  assert.deepEqual(dad.position,frozen);
+  animate(0);
+  assert.deepEqual(model.userData.cameraCue,opening);
 });

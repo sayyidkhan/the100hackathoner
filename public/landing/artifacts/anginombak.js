@@ -1,6 +1,7 @@
 import { applyBakedAO } from './storybook-surface.js';
 import { coastalMotion } from './anginombak-motion.js';
-import { createCoastalWalk, createWalkingShadows, createCoastalTrail, coastalJourney } from './anginombak-walk.js';
+import { ATLAS_TARGET_Y, COASTAL_STOPS, createCoastalWalk, createWalkingShadows, createCoastalTrail, coastalJourney, coastalCamera } from './anginombak-walk.js';
+import { addJourneyDetails } from './anginombak-details.js';
 
 // A hand-built coastal atlas. Waves, picture reliefs, folds and foliage are
 // actual geometry. Keep seed and batching order stable for the offline bake.
@@ -273,7 +274,7 @@ export function createArtifact(T, { bake = false } = {}) {
     const a=routeCurve.getPointAt(i/49),b=routeCurve.getPointAt((i+.61)/49),mid=a.clone().lerp(b,.5);
     motion.mark(tube([[a.x,fold(a.x,a.z)+.035,a.z],[mid.x,fold(mid.x,mid.z)+.035,mid.z],[b.x,fold(b.x,b.z)+.035,b.z]],.022,'route',root,6),7,(i+.3)/49);
   }
-  for(const [x,z] of [[-1.35,-.29],[.95,-.03],[2.76,.62],[2.98,1.91]])ring(.12,.038,x,fold(x,z)+.045,z,'route',root,true);
+  for(const {x,z} of COASTAL_STOPS)ring(.12,.038,x,fold(x,z)+.045,z,'route',root,true);
   const bubble=group(.65,fold(.65,1.18)+.34,1.18,-.04);
   relief(rounded(.94,.60,.25),.12,'ivory',bubble,.025);
   const tail=relief(shape([[-.24,-.24],[-.27,-.49],[-.02,-.25]]),.10,'ivory',bubble,.015);tail.position.z=.006;
@@ -283,23 +284,32 @@ export function createArtifact(T, { bake = false } = {}) {
   function explorer(x,z,scale,yaw,child=false){
     const g=group(x,fold(x,z)+.015,z,yaw);g.scale.setScalar(scale);
     motion.mark(g,child?10:9,0,g);
+    // Tint individual sewn parts without splitting any of the baked meshes.
+    const jacket=child?0xe45229:0x137477, skin=child?0xe8ae80:0xd59a6f;
+    const dye=(part,color)=>{part.userData.pigment=new T.Color(color);return part;};
     for(const side of [-1,1]){
       const kind=(child?15:11)+(side===1?1:0);
       motion.mark(box(.14,.10,.25,side*.115,.07,.04,'leather',g,.035),kind,0,g);
-      motion.mark(tube([[side*.115,.14,0],[side*.10,.28,side*.035],[side*.08,.46,0]],.066,'ivory',g,18),kind,0,g);
+      const leg=tube([[side*.115,.14,0],[side*.10,.28,side*.035],[side*.08,.46,0]],.066,'ivory',g,18);
+      motion.mark(dye(leg,0x304463),kind,0,g);
     }
-    ball(0,.62,0,.18,.235,.12,child?'canvas':'ivory',g);box(.30,.10,.23,0,.47,0,'paper',g,.028);
+    dye(ball(0,.62,0,.18,.235,.12,child?'canvas':'ivory',g),jacket);
+    dye(box(.30,.10,.23,0,.47,0,'paper',g,.028),jacket);
     tube([[0,.48,.119],[0,.64,.125],[0,.80,.08]],.006,'edge',g,16);
     for(const side of [-1,1]){
       const kind=(child?17:13)+(side===1?1:0);
-      motion.mark(tube([[side*.14,.77,0],[side*.23,.63,.02],[side*.24,.51,.10]],.055,'ivory',g,18),kind,0,g);
-      motion.mark(ball(side*.24,.49,.11,.057,.068,.05,'paper',g),kind,0,g);box(.075,.09,.018,side*.09,.66,.116,'paper',g,.008);
+      const sleeve=tube([[side*.14,.77,0],[side*.23,.63,.02],[side*.24,.51,.10]],.055,'ivory',g,18);
+      motion.mark(dye(sleeve,jacket),kind,0,g);
+      motion.mark(dye(ball(side*.24,.49,.11,.057,.068,.05,'paper',g),skin),kind,0,g);
+      dye(box(.075,.09,.018,side*.09,.66,.116,'paper',g,.008),child?0xf6a635:0x489090);
       ball(side*.09,.68,.131,.009,.009,.006,'brass',g,10);
     }
-    ball(0,.94,0,.124,.15,.115,'ivory',g);ball(0,.936,.114,.027,.033,.033,'paper',g);
+    dye(ball(0,.94,0,.124,.15,.115,'ivory',g),skin);
+    dye(ball(0,.936,.114,.027,.033,.033,'paper',g),skin);
     if(child){ball(0,1.03,-.025,.13,.075,.11,'hair',g);ball(-.02,1.048,.05,.12,.04,.07,'hair',g);}
     else {disk(.25,.033,0,1.047,0,'ivory',g);const crown=ball(0,1.09,0,.166,.12,.145,'ivory',g);crown.rotation.z=-.09;disk(.164,.035,0,1.071,0,'leather',g,.158);}
-    box(.29,.34,.15,0,.65,-.156,'paper',g,.05);box(.30,.11,.16,0,.80,-.16,'ivory',g,.03);
+    dye(box(.29,.34,.15,0,.65,-.156,'paper',g,.05),child?0x247a87:0xb3532c);
+    dye(box(.30,.11,.16,0,.80,-.16,'ivory',g,.03),child?0x46a2a8:0xdc7f3d);
     for(const side of [-1,1]){
       tube([[side*.10,.47,-.21],[side*.10,.68,-.24],[side*.10,.83,-.19]],.014,'leather',g,14);
       tube([[side*.10,.78,-.11],[side*.14,.82,.02],[side*.12,.53,.11]],.012,'leather',g,18);
@@ -324,8 +334,9 @@ export function createArtifact(T, { bake = false } = {}) {
     const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);geo.computeBoundingBox();
     const b=geo.boundingBox;
     for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framingPoints.push(new T.Vector3(x,y,z));
-    if(!batches.has(o.material))batches.set(o.material,{position:[],normal:[],coastMotion:[],coastPivot:[]});
+    if(!batches.has(o.material))batches.set(o.material,{position:[],normal:[],coastMotion:[],coastPivot:[],pigments:[]});
     const batch=batches.get(o.material);
+    if(o.userData.pigment)batch.pigments.push({start:batch.position.length,count:geo.attributes.position.count,color:o.userData.pigment});
     for(const name of ['position','normal'])for(const value of geo.attributes[name].array)batch[name].push(value);
     const [kind,phase,x,y,z]=motion.attributes(o);
     for(let i=0;i<geo.attributes.position.count;i++){
@@ -336,6 +347,15 @@ export function createArtifact(T, { bake = false } = {}) {
   root.clear();originals.forEach(g=>g.dispose());
   for(const [material,attributes] of batches){
     const geo=new T.BufferGeometry();for(const name of ['position','normal'])geo.setAttribute(name,new T.Float32BufferAttribute(attributes[name],3));
+    if(attributes.pigments.length){
+      const colors=new Uint8Array(attributes.position.length).fill(255);
+      for(const {start,count,color} of attributes.pigments){
+        const rgb=color.toArray().map(channel=>Math.round(channel*255));
+        for(let j=start;j<start+count*3;j+=3)colors.set(rgb,j);
+      }
+      geo.setAttribute('color',new T.BufferAttribute(colors,3,true));
+      material.vertexColors=true;
+    }
     geo.setAttribute('coastMotion',new T.Float32BufferAttribute(attributes.coastMotion,2));
     geo.setAttribute('coastPivot',new T.Float32BufferAttribute(attributes.coastPivot,3));
     geo.computeBoundingSphere();const o=new T.Mesh(geo,material);o.name=Object.keys(materials).find(k=>materials[k]===material);o.castShadow=o.receiveShadow=true;root.add(o);
@@ -344,17 +364,26 @@ export function createArtifact(T, { bake = false } = {}) {
     geo.boundingSphere.radius+=3;
   }
   for(const material of Object.values(materials))if(!batches.has(material))material.dispose();
-  Object.assign(root.userData,{artifactId:35,conceptual:true,displayBase:false,studioProfile:'coastal',groundLevel:0,initialYaw:-.34,initialElevation:.55,framingPoints,aoHashQuantization:1000});
+  Object.assign(root.userData,{artifactId:35,conceptual:true,displayBase:false,studioProfile:'coastal',groundLevel:0,initialYaw:-.34,initialElevation:.55,framingPoints,aoHashQuantization:1000,
+    framingTargetY:ATLAS_TARGET_Y,restartGuidedCamera:true,autoOrbit:false,cameraFitSway:0});
   const walk=createCoastalWalk(T,fold);
-  let updateShadows;
-  root.userData.animate=seconds=>{
+  let updateShadows,updateDetails;
+  function display(seconds,still=false){
     const poses=walk(seconds);
-    motion.animate(seconds);motion.setWalkers(poses);motion.setJourney(coastalJourney(seconds));updateShadows?.(poses);
-  };
-  root.userData.animate(0);
+    const journey=coastalJourney(seconds);
+    motion.animate(seconds);motion.setWalkers(poses);motion.setJourney(journey);
+    updateShadows?.(poses);updateDetails?.(poses,journey);
+    root.userData.cameraCue=still?null:coastalCamera(seconds,poses);
+  }
+  root.userData.animate=seconds=>display(seconds);
+  root.userData.showStill=()=>display(10,true);
   root.userData.realTimeAnimation=true;
   if(!bake)applyBakedAO(T,root,{url:new URL('../assets/anginombak-ao-v1.bin',import.meta.url),label:'Coastal atlas',quantization:1000});
   // Add decals after the AO loader snapshots the original material batches.
-  if(!bake){updateShadows=createWalkingShadows(T,root,fold);updateShadows(walk(0));}
+  if(!bake){
+    updateShadows=createWalkingShadows(T,root,fold);
+    updateDetails=addJourneyDetails(T,root,fold,routeCurve);
+  }
+  root.userData.animate(0);
   return root;
 }

@@ -1,3 +1,6 @@
+import { furnishVeranda } from './long-taa-borneo-veranda.js';
+import { riverLight } from './long-taa-borneo-river.js';
+
 // Long Taa Borneo: a timber longhouse in a layered paper river landscape.
 export function createArtifact(T) {
   const root=new T.Group();root.name="long-taa-borneo";
@@ -16,16 +19,21 @@ export function createArtifact(T) {
   function extrude(s,d,c,p=root,bevel=.025){return mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:16}),c,p);}
   function rounded(w,h,d,x,y,z,c='cream',p=root,r=.05){const m=extrude(roundShape(w,h,r),d,c,p);m.position.set(x,y,z-d/2);return m;}
   function disk(r,h,x,y,z,c='cream',p=root){const m=mesh(new T.CylinderGeometry(r,r,h,48),c,p);m.position.set(x,y,z);return m;}
-  function faceDisk(r,h,x,y,z,c='cream',p=root){const m=disk(r,h,x,y,z,c,p);m.rotation.x=Math.PI/2;return m;}
   function rod(a,b,r,c='cream',p=root){const av=new T.Vector3(...a),bv=new T.Vector3(...b),v=bv.clone().sub(av);const m=mesh(new T.CylinderGeometry(r,r,v.length(),12),c,p);m.position.copy(av.add(bv).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;}
   function path(points,r,c,p=root){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v))),32,r,8,false),c,p);}
-  function polygon(points,d,c,p=root){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return extrude(s,d,c,p,.004);}
   function surface(nx,ny,sample,c,p=root){const pos=[],uv=[],idx=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){pos.push(...sample(i/nx,j/ny));uv.push(i/nx,j/ny);if(i<nx&&j<ny){let a=j*(nx+1)+i;idx.push(a,a+1,a+nx+1,a+1,a+nx+2,a+nx+1);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,c,p);}
-  const sphere=(x,y,z,sx,sy,sz,c='cream',p=root)=>{const m=mesh(new T.SphereGeometry(1,24,16),c,p);m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m;};
   const flat=(w,d,h,x,y,z,c='cream',p=root,r=.08)=>{const m=rounded(w,d,h,0,0,0,c,p,r);m.rotation.x=-Math.PI/2;m.position.set(x,y-h/2,z);return m;};
-  mat.timber=paper(0xb7986b);mat.bamboo=paper(0xd9bf94);mat.shadow=paper(0x674a2d);
-  mat.roof=paper(0xe3cba5);mat.foliage=paper(0xe8d6b4);
+  mat.timber=paper(0x8d4d2d);mat.bamboo=paper(0xd49b60);mat.shadow=paper(0x492a20);
+  mat.shade.color.setHex(0xa56736);
+  mat.trunk=paper(0x905c39);
+  mat.vein=paper(0x96b65b);
+  mat.sage.color.setHex(0x91b74b);mat.leaf.color.setHex(0x276c40);
+  mat.moss=paper(0x739d4b);mat.fern=paper(0x397e4a);mat.palm=paper(0x16644b);
+  mat.bank=paper(0xdab882);mat.bankShade=paper(0x96643e);
+  mat.grass=paper(0x87a859);mat.sod=paper(0x5c833e);
+  mat.roof=paper(0xca8543);mat.foliage=paper(0x4b984e);
   mat.water=new T.MeshPhysicalMaterial({color:0x073a67,roughness:.19,metalness:.20,clearcoat:.8,clearcoatRoughness:.14});
+  const reflections=riverLight(mat.water);
   // A seamless, moving normal field gives the blue water small traveling highlights.
   const waterPixels=new Uint8Array(128*128*4);
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
@@ -48,6 +56,22 @@ export function createArtifact(T) {
   }
   function terrain(points,y,h,c){const shape=new T.Shape();points.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:32});g.rotateX(-Math.PI/2);const m=mesh(g,c);m.position.y=y;return m;}
   terrain(outline(),0,.25,'cream');terrain(outline(.025),.251,.025,'water');
+  const layers=['bankShade','bank','light','bank','bank','moss','sod','grass'];
+  // Static batches use island coordinates. Ground the raised floor with a
+  // broad penumbra below it, leaving all the cut edges individually visible.
+  for(const material of [mat.grass,mat.sod,mat.bank]){
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec2 bankPoint;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>','#include <begin_vertex>\nbankPoint=position.xz;');
+      shader.fragmentShader='varying vec2 bankPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 offset=abs(bankPoint-vec2(-.15,-.62));
+        float shelter=(1.-smoothstep(2.54,3.25,offset.x))*(1.-smoothstep(.53,1.72,offset.y));
+        float pathShade=(1.-smoothstep(.13,.65,abs(bankPoint.y+.41)))*smoothstep(2.42,2.98,bankPoint.x);
+        outgoingLight*=1.-.65*max(shelter,pathShade);
+        #include <opaque_fragment>
+      `);
+    };
+  }
   for(let side of [-1,1])for(let layer=0;layer<8;layer++){
     const inset=.055+layer*.055,w=hw-inset,d=hd-inset;
     const edge=x=>d-radius+Math.sqrt(Math.max(0,radius*radius-Math.max(0,Math.abs(x-baseX)-(w-radius))**2))-.16*(.5+.5*Math.cos(x*1.5));
@@ -59,13 +83,13 @@ export function createArtifact(T) {
       else if(segment.length){segments.push(segment);segment=[];}
     }
     if(segment.length)segments.push(segment);
-    for(const points of segments){if(points.length<2)continue;const outer=points.map(([x])=>[x,side*edge(x)]).reverse();terrain([...points,...outer],.28+layer*.058,.055,layer%3===0?'light':'cream');}
+    for(const points of segments){if(points.length<2)continue;const outer=points.map(([x])=>[x,side*edge(x)]).reverse();terrain([...points,...outer],.28+layer*.058,.055,layers[layer]);}
 
   }
   // One instanced draw call for small wavelets drifting along the river's curve.
-  const rippleGeometry=new T.RingGeometry(.115,.139,24,1,.15,Math.PI*.82);
+  const rippleGeometry=new T.RingGeometry(.115,.128,24,1,.15,Math.PI*.82);
   rippleGeometry.rotateX(-Math.PI/2);
-  const rippleMaterial=new T.MeshBasicMaterial({color:0xa1c9df,transparent:true,opacity:.68,depthWrite:false,side:T.DoubleSide});
+  const rippleMaterial=new T.MeshBasicMaterial({color:0xb8f7ee,transparent:true,opacity:.54,depthWrite:false,side:T.DoubleSide});
   const ripples=moving(new T.InstancedMesh(rippleGeometry,rippleMaterial,36),'river-current');
   ripples.userData.noShadow=true;ripples.frustumCulled=false;
   ripples.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(ripples);
@@ -172,6 +196,18 @@ export function createArtifact(T) {
     rod([0,.18,side*.28],[length,.18,side*.28],.008,'red',bridge);
     for(let i=0;i<=5;i++)rod([i/5*length,-.55,side*.28],[i/5*length,.40,side*.28],.016,'red',bridge);
   }
+  const veranda=furnishVeranda(T,{root,mat,paper,box,rod,mesh,disk,group,surface,moving});
+  // Place stems on the correct paper contour, including narrow portions near
+  // the river mouth and at the two rounded ends of the island.
+  function bankHeight(x,z){
+    for(let i=7;i>=0;i--){
+      const inset=.055+i*.055,w=hw-inset,d=hd-inset;
+      const dx=Math.max(0,Math.abs(x-baseX)-(w-radius));
+      const border=d-radius+Math.sqrt(Math.max(0,radius*radius-dx*dx))-.16*(.5+.5*Math.cos(x*1.5));
+      if(dx<radius && Math.abs(z)<border && Math.abs(z-river(x))>.46+i*.065)return .331+i*.058;
+    }
+    return .275;
+  }
   // Curved, folded paper blades: no flat triangular palm fans.
   function blade(a,b,width,c='foliage',p=root,bend=.12){
     const av=new T.Vector3(...a),bv=new T.Vector3(...b),dir=bv.clone().sub(av),side=new T.Vector3(-dir.z,0,dir.x).normalize();
@@ -180,8 +216,8 @@ export function createArtifact(T) {
       q.addScaledVector(side,(u-.5)*spread*2);q.y+=Math.sin(v*Math.PI)*(bend-Math.abs(u-.5)*width*.5);return q.toArray();},c,p);
   }
   function palm(x,z,h,phase=0){
-    const g=moving(group(x,.73,z),'palm-'+plants.length),lean=.10+Math.sin(phase)*.10;plants.push({g,phase,amplitude:.110});
-    path([[0,0,0],[lean*.4,h*.5,.02],[lean,h,0]],.035,'bamboo',g);
+    const g=moving(group(x,bankHeight(x,z),z),'palm-'+plants.length),lean=.10+Math.sin(phase)*.10;plants.push({g,phase,amplitude:.061});
+    path([[0,0,0],[lean*.4,h*.5,.02],[lean,h,0]],.04,'trunk',g);
     for(let i=1;i<20;i++){const y=i/20*h;const ring=mesh(new T.TorusGeometry(.037,.003,4,12),'shade',g);ring.rotation.x=Math.PI/2;ring.position.set(lean*(i/20)**1.4,y,.01);}
     const fronds=moving(group(lean,h,0,g),'palm-crown-'+crowns.length);crowns.push({g:fronds,phase});
     const crown=new T.Vector3();
@@ -190,35 +226,65 @@ export function createArtifact(T) {
       const frond=moving(group(0,0,0,fronds),'palm-frond-'+palmFronds.length);
       palmFronds.push({g:frond,axis:new T.Vector3(-Math.sin(angle),0,Math.cos(angle)),phase:phase+f*.83});
       const curve=new T.CatmullRomCurve3([crown,crown.clone().addScaledVector(axis,reach*.35).add(new T.Vector3(0,.35,0)),crown.clone().addScaledVector(axis,reach*.75).add(new T.Vector3(0,.12,0)),crown.clone().addScaledVector(axis,reach).add(new T.Vector3(0,-.38,0))]);
-      mesh(new T.TubeGeometry(curve,20,.009,5,false),'bamboo',frond);
+      mesh(new T.TubeGeometry(curve,20,.01,5,false),'vein',frond);
+      const green=['palm','foliage','leaf','fern','moss'][(f+plants.length)%5];
       for(let i=1;i<=17;i++){
         const t=i/19,base=curve.getPoint(t),perp=new T.Vector3(-axis.z,0,axis.x),w=.22*Math.sin(t*Math.PI)+.035;
         for(const sign of [-1,1]){
           const tip=base.clone().addScaledVector(perp,sign*w).addScaledVector(axis,.12).add(new T.Vector3(0,-.08-.05*t,0));
-          blade(base.toArray(),tip.toArray(),.087*(1-t*.50),i%3?'foliage':'light',frond,.035);
+          blade(base.toArray(),tip.toArray(),.089*(1-t*.48),green,frond,.035);
         }
       }
     }
   }
   function shrub(x,z,h,phase=0,broad=false){
-    const g=moving(group(x,.73,z),'undergrowth-'+plants.length);plants.push({g,phase:phase+x*.7+z*.4,amplitude:broad?.045:.070});
+    const g=moving(group(x,bankHeight(x,z),z),'undergrowth-'+plants.length);plants.push({g,phase:phase+x*.7+z*.4,amplitude:broad?.045:.070});
+    const green=['palm','fern','leaf','foliage','moss'][plants.length%5];
     for(let i=0;i<7;i++){
       const a=phase+i*2.4,reach=h*(.40+(i%3)*.13),tip=[Math.cos(a)*reach,h*(.65+(i%3)*.18),Math.sin(a)*reach];
-      path([[0,0,0],[tip[0]*.35,tip[1]*.60,tip[2]*.35],tip],.007,'bamboo',g);
+      path([[0,0,0],[tip[0]*.35,tip[1]*.60,tip[2]*.35],tip],.007,'vein',g);
       if(broad){
-        const base=[tip[0]*.35,tip[1]*.5,tip[2]*.35];blade(base,tip,h*.22,'foliage',g,.10);
+        const base=[tip[0]*.35,tip[1]*.5,tip[2]*.35];blade(base,tip,h*.22,green,g,.10);
         // Cut-paper leaf ribs and slight splits along each side.
-        for(let j=1;j<7;j++){const t=j/8,center=base.map((v,k)=>v+(tip[k]-v)*t);for(const sign of [-1,1]){const end=[center[0]-Math.sin(a)*h*.12*Math.sin(t*Math.PI)*sign,center[1]-.03,center[2]+Math.cos(a)*h*.12*Math.sin(t*Math.PI)*sign];rod(center,end,.003,'shade',g);}}
+        for(let j=1;j<7;j++){const t=j/8,center=base.map((v,k)=>v+(tip[k]-v)*t);for(const sign of [-1,1]){const end=[center[0]-Math.sin(a)*h*.12*Math.sin(t*Math.PI)*sign,center[1]-.03,center[2]+Math.cos(a)*h*.12*Math.sin(t*Math.PI)*sign];rod(center,end,.003,'vein',g);}}
       }else{
         const axis=new T.Vector3(tip[0],0,tip[2]).normalize(),perp=new T.Vector3(-axis.z,0,axis.x);
-        for(let j=1;j<10;j++){const t=j/10,base=new T.Vector3(tip[0]*t,tip[1]*Math.sin(t*Math.PI*.6),tip[2]*t);for(const sign of [-1,1]){const end=base.clone().addScaledVector(perp,sign*h*.22*Math.sin(t*Math.PI)).addScaledVector(axis,h*.12);end.y-=.06;blade(base.toArray(),end.toArray(),h*.035,'foliage',g,.025);}}
+        for(let j=1;j<10;j++){const t=j/10,base=new T.Vector3(tip[0]*t,tip[1]*Math.sin(t*Math.PI*.6),tip[2]*t);for(const sign of [-1,1]){const end=base.clone().addScaledVector(perp,sign*h*.22*Math.sin(t*Math.PI)).addScaledVector(axis,h*.12);end.y-=.06;blade(base.toArray(),end.toArray(),h*.035,green,g,.025);}}
       }
     }
   }
   // Tall canopy behind the building, lower leaves framing the river in front.
-  for(const a of [[-3.32,-1.62,3.25,.2],[-2.50,-2.06,3.40,1.1],[2.95,-1.80,2.95,.6],[3.65,-1.62,2.35,1.7],[-3.62,.35,1.65,.8]])palm(...a);
+  for(const a of [[-3.62,-1.68,3.84,.2],[-2.43,-2.06,4.11,1.1],[3.04,-1.80,3.24,.6],[3.65,-1.62,2.35,1.7],[-3.75,.62,1.65,.8]])palm(...a);
   for(const a of [[-3.54,1.45,1.38,.4,true],[-3.05,1.85,.88,1,false],[-1.55,1.85,.92,.2,false],[-2.90,-1.35,1.22,.2,true],[4.55,-1.35,1.10,.9,true],[4.18,-1.35,.85,1.2,true],[2.70,1.78,.55,.5,false],[4.85,-1.20,.55,.7,false],[-3.65,-.70,1.80,1,true],[2.92,-1.54,1.45,2,true]])shrub(...a);
   for(const [x,z] of [[-1.85,1.35],[-2.8,1.48],[1.64,1.58],[2.18,2.02],[3.1,2.10]])shrub(x,z,.28,.4,true);
+  // Low sprays of folded leaves frame both banks. Taller blossoms break the
+  // silhouette at a few points, leaving the central water and stiltwork open.
+  let gardenSeed=793;
+  function random(){gardenSeed=(Math.imul(1664525,gardenSeed)+1013904223)>>>0;return gardenSeed/4294967296;}
+  function spray(x,z,size,flower){
+    const y=bankHeight(x,z);
+    if(y<.4)return;
+    const g=group(x,y,z);
+    const colors=['fern','moss','leaf','foliage','sage'];
+    for(let j=0;j<12;j++){
+      const a=j*2.4+random()*.35,h=size*(.45+random()*.72),r=size*(.48+random()*.46);
+      blade([0,0,0],[r*Math.cos(a),h,r*Math.sin(a)],size*(.14+random()*.09),
+        colors[Math.floor(random()*colors.length)],g,h*.31);
+    }
+    if(flower){
+      rod([0,0,0],[0,size*1.48,0],.011,'vein',g);
+      for(let i=0;i<5;i++){
+        const y=size*(1.16+i*.079);
+        blade([0,y,0],[size*(i%2?1:-1)*(.27-.033*i),y+.10,.035],.044,i>2?'rattan':'terracotta',g,.028);
+      }
+    }
+  }
+  for(const [x,z,w,d,h,n] of [[-3.28,1.34,1.1,.95,.56,17],[-2.15,1.25,1.35,.81,.32,12],
+    [-1.07,1.46,1.1,.72,.39,12],[-3.59,-1.33,.52,.85,.64,8],
+    [3.24,1.89,1.91,.28,.34,14],[4.3,-1.47,1.33,.71,.74,11],
+    [3.13,-1.24,.54,.71,.75,7],[4.40,.24,1.21,.59,.47,12]]){
+    for(let j=0;j<n;j++)spray(x+(random()-.5)*w,z+(random()-.5)*d,h*(.55+random()*.59),j%7===1);
+  }
   const duration=24;
   function animate(elapsed){
     const t=((elapsed%duration)+duration)%duration,cycle=t/duration*Math.PI*2;
@@ -236,6 +302,7 @@ export function createArtifact(T) {
       const bend=.14*Math.sin(cycle*5+phase)+.035*Math.sin(cycle*11+phase*1.9);
       g.quaternion.setFromAxisAngle(axis,bend);
     }
+    veranda.animate(cycle);reflections.animate(cycle);
     waterNormals.offset.set(-t/duration*3,t/duration*2);
     for(let i=0;i<ripples.count;i++){
       const progress=(t/duration*2+i/ripples.count)%1,x=-4.02+progress*8.90;
@@ -251,7 +318,7 @@ export function createArtifact(T) {
   }
   animate(0);root.updateMatrixWorld(true);
   // Allow a little framing margin for the gently moving crowns.
-  const framingPoints=[];root.children.filter(o=>o!==ripples).forEach(o=>{const b=new T.Box3().setFromObject(o);if(o.userData.motion)b.expandByScalar(.45);for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framingPoints.push(new T.Vector3(x,y,z));});
+  const framingPoints=[];root.children.filter(o=>o!==ripples && !o.isLight).forEach(o=>{const b=new T.Box3().setFromObject(o);if(o.userData.motion)b.expandByScalar(.19);for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framingPoints.push(new T.Vector3(x,y,z));});
   // Batch static geometry locally inside each tree, retaining its wind pivot.
   function batchBranch(parent){
     const keep=parent.children.filter(o=>o.userData.motion);
@@ -259,16 +326,34 @@ export function createArtifact(T) {
     const inverse=parent.matrixWorld.clone().invert(),batches=new Map();
     for(const branch of parent.children.filter(o=>!keep.includes(o)))branch.traverse(o=>{
       if(!o.isMesh)return;
-      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
-      if(!batches.has(o.material))batches.set(o.material,{p:[],n:[],uv:[]});const b=batches.get(o.material);
+      const g=o.geometry.clone();g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
+      if(!batches.has(o.material))batches.set(o.material,{p:[],n:[],uv:[],indices:[]});const b=batches.get(o.material);
+      const base=b.p.length/3;
+      for(let i=0;i<(g.index?.count??g.attributes.position.count);i++)b.indices.push(base+(g.index?g.index.getX(i):i));
       for(const v of g.attributes.position.array)b.p.push(v);for(const v of g.attributes.normal.array)b.n.push(v);
       if(g.attributes.uv)for(const v of g.attributes.uv.array)b.uv.push(v);else for(let i=0;i<g.attributes.position.count;i++)b.uv.push(0,0);
       g.dispose();o.geometry.dispose();
     });
     parent.clear();for(const o of keep)parent.add(o);
-    for(const [material,b] of batches){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.computeBoundingSphere();const m=new T.Mesh(g,material);m.castShadow=m.receiveShadow=true;parent.add(m);}
+    for(const [material,b] of batches){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.indices);g.computeBoundingSphere();const m=new T.Mesh(g,material);m.castShadow=m.receiveShadow=true;parent.add(m);}
   }
   batchBranch(root);
-  root.userData={conceptual:true,artifactId:79,displayBase:false,groundLevel:0,studioProfile:'paper',initialYaw:.72,initialElevation:.40,framingPoints,animate,animationDuration:duration};
+  veranda.mountGlows();
+  function setTheme(theme){
+    const dark=theme==='dark';
+    veranda.setTheme(dark);reflections.setTheme(dark);
+    mat.roof.color.setHex(dark?0x90614b:0xca8543);
+    mat.grass.color.setHex(dark?0x437157:0x87a859);
+    mat.sod.color.setHex(dark?0x335d44:0x5c833e);
+    mat.bank.color.setHex(dark?0x988268:0xdab882);
+    mat.cream.color.setHex(dark?0x9d8870:0xf1dfbf);
+    mat.light.color.setHex(dark?0xcbaf8c:0xffedcf);
+    mat.shadow.color.setHex(dark?0x251720:0x492a20);
+    mat.red.emissive.setHex(0xde3217);mat.red.emissiveIntensity=dark?.19:0;
+    rippleMaterial.opacity=dark?.28:.36;
+  }
+  root.userData={conceptual:true,artifactId:79,displayBase:false,groundLevel:0,studioProfile:'paper',
+    initialYaw:.53,initialElevation:.335,framingPoints,animate,setTheme,animationDuration:duration};
+  setTheme('light');
   return root;
 }

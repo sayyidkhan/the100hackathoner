@@ -1,7 +1,32 @@
 // One shared curve drives both the drawn trail and the family's footsteps.
 export const COASTAL_TRAIL = [[-1.35,-.29],[-.95,.20],[-.20,.34],[.45,.08],[.95,-.03],[1.35,.48],[1.42,1.01],[2.05,.70],[2.76,.62],[2.98,1.91]];
+export const COASTAL_STOPS = [0,4,8,9].map(index=>{
+  const [x,z]=COASTAL_TRAIL[index];
+  return {index,x,z};
+});
 export const COASTAL_WALKERS = [{scale:.86},{scale:.57}];
 export const COASTAL_ARRIVAL = 28;
+export const ATLAS_TARGET_Y = .72;
+function smooth(t) {
+  const u=Math.max(0,Math.min(1,t));
+  return u*u*(3-2*u);
+}
+// Hold the family in frame first, then let the blue route lead into the map.
+// The shared camera takes over on drag and ignores these offsets.
+export function coastalCamera(seconds, poses) {
+  if(!Number.isFinite(seconds))seconds=0;
+  const close=1-smooth((seconds-1.8)/7.2);
+  const [adult, child]=poses;
+  return {
+    x:close*((adult.x+child.x)*.5-.075),
+    y:close*((adult.y+child.y)*.5+.49-ATLAS_TARGET_Y),
+    z:close*((adult.z+child.z)*.5-.025),
+    yaw:1.95*(1-smooth((seconds-1)/8)),
+    elevation:-.26*close,
+    distance:1-.78*close,
+    minWidth:1.93*close,
+  };
+}
 export function createCoastalTrail(T) {
   return new T.CatmullRomCurve3(COASTAL_TRAIL.map(([x,z])=>new T.Vector3(x,0,z)));
 }
@@ -26,11 +51,17 @@ export function createCoastalWalk(T,height) {
       const distance=start+(end-start)*journey.progress;
       const at=1-distance/length;
       const p=path.getPointAt(at), tangent=path.getTangentAt(at);
-      const yaw=Math.atan2(-tangent.x,-tangent.z);
+      // A brief look back at the child before the walk gathers speed.
+      const heading=Math.atan2(-tangent.x,-tangent.z);
+      const startYaw=i===0?1.06:2.57;
+      const turn=Math.atan2(Math.sin(heading-startYaw),Math.cos(heading-startYaw));
+      const yaw=startYaw+turn*smooth((journey.progress-.001)/.038);
       const gait=(distance-start)*15;
       const stride=Math.min(1,(end-start)*journey.speed/.23);
       const hipDrop=.38*walker.scale*(1-Math.cos(Math.sin(gait)*.44*stride));
-      return {x:p.x,y:height(p.x,p.z)+.015-hipDrop,z:p.z,yaw,gait,stride};
+      const markerDistance=Math.min(...COASTAL_STOPS.map(({x,z})=>Math.hypot(p.x-x,p.z-z)));
+      const stepUp=.064*(1-smooth((markerDistance-.13)/.20));
+      return {x:p.x,y:height(p.x,p.z)+.015+stepUp-hipDrop,z:p.z,yaw,gait,stride};
     });
   };
 }

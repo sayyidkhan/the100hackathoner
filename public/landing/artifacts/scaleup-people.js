@@ -1,10 +1,10 @@
 // One pedestrian circuit shared by the three editions. The café, furniture and
 // exhibit props sit inside/outside this pavement, never on the walking line.
-export const SHOP_WALKWAY = [[.6,2.32],[1.55,2.32],[2.05,1.8],[2.05,-.65],[1.55,-1.10],[-1.55,-1.10],[-2.05,-.65],[-2.05,1.8],[-1.55,2.32]];
+export const SHOP_WALKWAY = [[1.02,2.32],[1.55,2.32],[2.05,1.8],[2.05,-.65],[1.55,-1.10],[-1.55,-1.10],[-2.05,-.65],[-2.05,1.8],[-1.55,2.32]];
 export function createShopWalk(T) {
   const curve=new T.CatmullRomCurve3(SHOP_WALKWAY.map(([x,z])=>new T.Vector3(x,.175,z)),true,'centripetal');
   curve.arcLengthDivisions=500;curve.updateArcLengths();
-  const length=curve.getLength(),period=54,pause=3;
+  const length=curve.getLength(),period=27,pause=1.65;
   return (seconds,index=0)=>{
     const time=Number.isFinite(seconds)?Math.max(0,seconds):0;
     const phase=(time+index*period/3)%period;
@@ -13,7 +13,10 @@ export function createShopWalk(T) {
     const progress=u-Math.sin(u*2*Math.PI)/(2*Math.PI);
     const speed=(1-Math.cos(u*2*Math.PI))*length/(period-pause);
     const point=curve.getPointAt(progress),tangent=curve.getTangentAt(progress);
-    return {x:point.x,y:point.y,z:point.z,yaw:Math.atan2(tangent.x,tangent.z),
+    // Turn towards the barista while stopped, then ease back onto the loop.
+    const stop=1-T.MathUtils.smoothstep(Math.min(phase,period-phase+pause),pause,pause+1.8);
+    const yaw=T.MathUtils.lerp(Math.atan2(tangent.x,tangent.z),Math.PI+.42,stop);
+    return {x:point.x,y:point.y,z:point.z,yaw,
       stride:Math.min(1,speed/.25),gait:progress*length*14};
   };
 }

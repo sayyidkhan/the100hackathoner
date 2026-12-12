@@ -103,6 +103,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   let drag = null;
   let lastInteraction = 0;
   let guidedCamera = true;
+  let fittedPoints;
   let travel = 0;
   let travelGoal = 0;
   let flythrough = null;
@@ -364,6 +365,21 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       rim.intensity = .7;
       scene.environmentIntensity = .6;
       renderer.toneMappingExposure = 1.02;
+    }
+    if (paper && currentModel.userData.artifactId === 79) {
+      const night = currentTheme === 'dark';
+      const backdrop = night ? 0x0c2431 : 0xf1ede3;
+      scene.background.setHex(backdrop);
+      scene.fog.color.setHex(backdrop);
+      floor.material.color.setHex(backdrop);
+      key.color.setHex(night ? 0xa7d6ff : 0xfff3de);
+      key.intensity = night ? 1.34 : 2.3;
+      fill.intensity = night ? .36 : .44;
+      rim.color.setHex(night ? 0x9bdde1 : 0xffe6c1);
+      rim.intensity = night ? 1.55 : 1.5;
+      scene.environmentIntensity = night ? .36 : .6;
+      key.shadow.normalBias = .003;
+      Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
     }
     if (currentModel?.userData.studioProfile === 'gigradar') {
       const dark = currentTheme === 'dark';
@@ -1243,7 +1259,9 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
         const status=container.querySelector('[data-manipulation-status]');
         if(status)status.textContent={held:'You’ve got the bunny. Release to let go.',falling:'Letting go…',landing:'A soft landing.',resting:'Pick up the bunny. Let it go. Let it rest.'}[interaction];
       }
-      updateCamera();
+      // A chapter can swap the whole set while retaining the viewer's orbit.
+      if (currentModel?.userData.framingPoints !== fittedPoints) fitCamera();
+      else updateCamera();
       const story = currentModel?.userData.story ?? null;
       const nextStoryKey = story ? JSON.stringify([story.step, story.title, story.detail, story.tone, story.counts, story.comparison, story.winner]) : null;
       if (storyKey !== nextStoryKey) {
@@ -1299,7 +1317,8 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
     // the empty upper corners of one large box. Older artifacts keep that box.
     const points = [];
     const orbitFrame = currentModel.userData.orbitFraming?.(yaw);
-    const framingPoints = orbitFrame?.points ?? currentModel.userData.framingPoints;
+    fittedPoints = currentModel.userData.framingPoints;
+    const framingPoints = orbitFrame?.points ?? fittedPoints;
     if (framingPoints?.length) {
       currentModel.updateWorldMatrix(true, false);
       for (const point of framingPoints) points.push(point.clone().applyMatrix4(currentModel.matrixWorld));
@@ -1746,7 +1765,9 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
   const intersectionObserver = new IntersectionObserver(entries => {
-    inViewport = entries[0].isIntersecting;
+    // Opening a deep link can reveal the scene and scroll it into view in
+    // one batch. Only the latest observation describes its current position.
+    inViewport = entries[entries.length - 1].isIntersecting;
     if (inViewport) requestFrame();
     else stopFrames();
   });

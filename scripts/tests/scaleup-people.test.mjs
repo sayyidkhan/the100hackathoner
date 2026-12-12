@@ -29,3 +29,18 @@ for(let edition=0;edition<3;edition++)test(`Edition ${edition+1}: customers anim
     const paused=snapshot();model.userData.animate(10);assert.deepEqual(snapshot(),paused);
   }
 });
+
+test('a customer faces the counter on every order and the VR stand clears the circuit',()=>{
+  const model=createScaleup(T,2),walk=createShopWalk(T);
+  const stand=model.getObjectByName('vr-stand');
+  model.updateMatrixWorld(true);
+  for(let t=0;t<54;t+=9){
+    const customer=[0,1,2].map(i=>walk(t,i)).find(p=>p.stride===0);
+    assert.ok(customer&&Math.cos(customer.yaw)<-.85);
+  }
+  for(let t=0;t<54;t+=.05){
+    const {x,y,z}=walk(t);
+    const p=stand.worldToLocal(new T.Vector3(x,y,z));
+    assert.ok(Math.hypot(p.x/(1.53+.2),p.z/(1.53*.72+.2))>1);
+  }
+});
