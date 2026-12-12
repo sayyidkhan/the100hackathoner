@@ -563,7 +563,7 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
     if (['lrnmate','amigo','dustbin','neurosurge','punisher','shoeobituaries'].includes(currentModel?.userData.studioProfile)) {
       const dark = currentTheme === 'dark';
       const amigo = ['amigo','dustbin'].includes(currentModel?.userData.studioProfile);
-      const backdrop = currentModel?.userData.studioProfile === 'shoeobituaries' ? (dark ? 0x242d27 : 0xe3e6d8) : (dark ? (amigo ? 0x0c272c : 0x29231e) : 0xece5d9);
+      const backdrop = currentModel?.userData.studioProfile === 'shoeobituaries' ? (dark ? 0x0d2629 : 0xe8eae4) : (dark ? (amigo ? 0x0c272c : 0x29231e) : 0xece5d9);
       scene.background.setHex(backdrop); scene.fog.color.setHex(backdrop);
       renderer.setClearColor(backdrop, 1); floor.material.color.setHex(backdrop);
       hemisphere.color.setHex(0xffeed5); hemisphere.groundColor.setHex(0x504338);
@@ -596,12 +596,12 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
       scene.environmentIntensity = .44;
     }
     if (currentModel?.userData.studioProfile === 'shoeobituaries') {
-      // Warm grazing light reveals walnut mouldings, fabric folds and stitched uppers.
-      hemisphere.intensity = .28;
-      key.position.set(-4.5, 6, 4.5); key.color.setHex(0xffe0b9); key.intensity = 3.05;
-      fill.color.setHex(0xcbd8d4); fill.intensity = .30;
-      rim.color.setHex(0xf6ddb4); rim.intensity = 1.85;
-      scene.environmentIntensity = .55; renderer.toneMappingExposure = 1.0;
+      // Keep the light on the fabric neutral and warm the walnut edges.
+      hemisphere.color.setHex(0xfffaf4); hemisphere.intensity = .38;
+      key.position.set(-3.5, 7, 4.5); key.color.setHex(0xfff4e8); key.intensity = 2.85;
+      fill.color.setHex(0xd2e3ff); fill.intensity = .57;
+      rim.color.setHex(0xffcc84); rim.intensity = 2.15;
+      scene.environmentIntensity = .48; renderer.toneMappingExposure = 1.0;
       key.shadow.normalBias = .004;
       Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -4 });
       key.shadow.camera.updateProjectionMatrix();
@@ -1215,9 +1215,10 @@ export function createGalleryScene({ canvas, container, onFirstFrame, onError = 
     }
     try {
       currentModel?.userData.manipulation?.update(delta, elapsed, paused || reducedMotion.matches);
-      currentModel?.userData.animate?.(elapsed);
-      // Use this frame's camera cue, including when a paused scene is scrubbed.
-      updateCamera();
+      // Render a representative still without seeking the playback clock.
+      // An ordinary pause always keeps the exact frame the viewer chose.
+      if (reducedMotion.matches && currentModel?.userData.showStill) currentModel.userData.showStill();
+      else currentModel?.userData.animate?.(elapsed);
       const damage = currentModel?.userData.dcDamage;
       const offense = currentModel?.userData.offenseState;
       if (offense) {

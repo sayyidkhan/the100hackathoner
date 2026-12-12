@@ -49,6 +49,19 @@ export function createCrowBird(THREE) {
     [0x313238, 0x333135], [0x3c3d44, 0x403c40], [0x4c4d55, 0x514a4d],
     [0x25262d, 0x26262b], [0x55565e, 0x595154],
   ].map(([dark, light]) => pairedColor(dark, light));
+  // A cool grazing reflection follows the animated normals. Restrict it to
+  // paper so the eye and the warm lights on the island stay independent.
+  const moonlight = { value: 0 };
+  surface.onBeforeCompile = shader => {
+    shader.uniforms.crowMoonlight = moonlight;
+    shader.fragmentShader = 'uniform float crowMoonlight;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `
+      float grazing = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(.16, .34, .61) * grazing * crowMoonlight;
+      #include <opaque_fragment>
+    `);
+  };
+  const moonlitEdge = new THREE.Color(0x94b9dc);
   const cutColor = pairedColor(0x77747a, 0x777074);
   const creaseColor = pairedColor(0x5e5d67, 0x605b61);
   const batches = new Map();
@@ -302,15 +315,28 @@ export function createCrowBird(THREE) {
       const grid=rows.map((u,r)=>rails.map(w=>start.clone().lerp(tip,u)
         .addScaledVector(across,w*width*widths[r])
         .addScaledVector(normal,Math.sin(u*Math.PI)*camber*(1-3*w*w))));
+      // Cool light catches the knife-cut perimeter of each primary. Store
+      // the falloff on the existing vertices so it follows every wing bend.
+      const featherLight = (r,c,base) => {
+        const outer = smooth((Math.abs(tip.x)-1.2)/1.25);
+        const rim = Math.max(smooth((rows[r]-.76)/.24), c===0?.55:c===3?.22:0);
+        const shade = base.clone().lerp(moonlitEdge, outer*rim*.57);
+        shade.lightColor = base.lightColor;
+        return shade;
+      };
       const under=grid.map(row=>row.map(point=>point.clone().addScaledVector(normal,-.009)));
       for(let r=0;r<rows.length-1;r++)for(let c=0;c<rails.length-1;c++) {
         const color=tinted(paperColors[shade],.88+c*.035);
         const [a,b,c0,d]=[grid[r][c],grid[r][c+1],grid[r+1][c],grid[r+1][c+1]];
-        orientedTriangle(shoulder,a,b,c0,normal,color);
-        orientedTriangle(shoulder,b,d,c0,normal,color);
+        const upper=[featherLight(r,c,color),featherLight(r,c+1,color),
+          featherLight(r+1,c,color),featherLight(r+1,c+1,color)];
+        orientedTriangle(shoulder,a,b,c0,normal,[upper[0],upper[1],upper[2]]);
+        orientedTriangle(shoulder,b,d,c0,normal,[upper[1],upper[3],upper[2]]);
         const [aa,bb,cc,dd]=[under[r][c],under[r][c+1],under[r+1][c],under[r+1][c+1]];
-        orientedTriangle(shoulder,aa,cc,bb,normal.clone().negate(),paperColors[0]);
-        orientedTriangle(shoulder,bb,cc,dd,normal.clone().negate(),paperColors[0]);
+        const lower=[featherLight(r,c,paperColors[0]),featherLight(r,c+1,paperColors[0]),
+          featherLight(r+1,c,paperColors[0]),featherLight(r+1,c+1,paperColors[0])];
+        orientedTriangle(shoulder,aa,cc,bb,normal.clone().negate(),[lower[0],lower[2],lower[1]]);
+        orientedTriangle(shoulder,bb,cc,dd,normal.clone().negate(),[lower[1],lower[2],lower[3]]);
       }
       const edge=(r,c,rr,cc)=>{
         const a=grid[r][c],b=grid[rr][cc],aa=under[r][c],bb=under[rr][cc];
@@ -472,7 +498,8 @@ export function createCrowBird(THREE) {
       colors.attribute.needsUpdate = true;
     }
     surface.emissive.set(0x182538);
-    surface.emissiveIntensity = dark ? .09 : 0;
+    surface.emissiveIntensity = dark ? .28 : 0;
+    moonlight.value = dark ? .29 : .025;
     surface.roughness = dark ? .70 : .66;
     red.emissiveIntensity = dark ? .85 : .5;
   }

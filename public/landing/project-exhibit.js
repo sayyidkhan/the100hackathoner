@@ -28,6 +28,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   let loading;
   let requested = 'artwork';
   let paused = reduced.matches;
+  let manuallyPaused = false;
   let failed = false;
   const travelRange = exhibit.querySelector('[data-travel-range]');
   const flythrough = exhibit.querySelector('[data-flythrough]');
@@ -235,6 +236,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   }
   function pauseLabel() {
     pause.disabled = reduced.matches;
+    if (exhibit.dataset.number === '22' && autoSteps) autoSteps.hidden = reduced.matches;
     if (flythrough) flythrough.disabled = paused || reduced.matches;
     if (stepBattle) stepBattle.hidden = !paused || battleEnded;
     pause.textContent = reduced.matches ? 'Reduced motion on' : paused ? 'Resume motion' : 'Pause motion';
@@ -331,6 +333,7 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
   zoomButtons.forEach(button => button.addEventListener('click', () => updateZoomButtons(scene?.zoomBy(Number(button.dataset.zoom)))));
   exhibit.querySelector('[data-reset]').addEventListener('click', () => { scene?.resetView(); updateZoomButtons(); });
   exhibit.querySelector('[data-replay]')?.addEventListener('click', () => {
+    manuallyPaused = false;
     paused = reduced.matches;
     pauseLabel();
     scene?.setStoryStep(null);
@@ -345,20 +348,23 @@ for (const exhibit of document.querySelectorAll('[data-project-exhibit]')) {
     const enabled = autoSteps.getAttribute('aria-pressed') !== 'true';
     // Explicitly playing these walkthroughs should also leave motion pause.
     if (enabled && ['8', '13', '14', '83', '87'].includes(exhibit.dataset.number) && !reduced.matches) {
+      manuallyPaused = false;
       paused = false;
       pauseLabel();
     }
     scene?.setStoryStep(enabled ? null : Number(stepButtons.find(button => button.getAttribute('aria-pressed') === 'true')?.dataset.storySelect ?? 0));
     autoSteps.setAttribute('aria-pressed', String(enabled));
   });
-  pause.addEventListener('click', () => { paused = !paused; pauseLabel(); });
-  reduced.addEventListener('change', () => { paused = reduced.matches; pauseLabel(); });
+  pause.addEventListener('click', () => { manuallyPaused = !paused; paused = manuallyPaused; pauseLabel(); });
+  reduced.addEventListener('change', () => { paused = reduced.matches || manuallyPaused; pauseLabel(); });
   document.addEventListener('site:theme-change', applyTheme);
   window.addEventListener('pagehide', () => scene?.setActive(false));
   window.addEventListener('pageshow', () => scene?.setActive(requested === '3d'));
   applyTheme();
   pauseLabel();
-  if ((['7', '15', '29', '30', '43', '54', '67', '85', '86', '87'].includes(exhibit.dataset.number) && query.get('view') === '3d')
+  const direct3D = ['7', '15', '21', '22', '23', '28', '29', '30', '32', '33', '42', '43',
+    '54', '56', '60', '61', '62', '63', '67', '80', '85', '86', '87'];
+  if ((!flythrough && direct3D.includes(exhibit.dataset.number) && query.get('view') === '3d')
       || (exhibit.dataset.number === '87' && query.get('view') === 'film')) {
     modes.find(button => button.dataset.mode === '3d').click();
   }

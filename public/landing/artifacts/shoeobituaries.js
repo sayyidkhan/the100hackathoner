@@ -1,5 +1,5 @@
 import {medivoiceStudio} from './medivoice-studio.js';
-import {shoeMoment,TRIBUTES} from './shoe-timing.js';
+import {shoeMoment,TRIBUTES,MANUAL_OPEN_SECONDS,REVEAL_SECONDS} from './shoe-timing.js';
 import {shoeScreen} from './shoe-screen.js';
 import {applyObservatoryAO} from './astrodegen-occlusion.js';
 import {craftedShoe} from './shoe-craft.js';
@@ -17,22 +17,22 @@ export function createArtifact(T,{bake=false,occlusionBake=false}={}){
  const i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=Math.max(0,Math.min(255,value));data[i+3]=255;}
  const map=new T.DataTexture(data,n,n);map.wrapS=map.wrapT=T.RepeatWrapping;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.generateMipmaps=true;map.needsUpdate=true;map.anisotropy=4;return map;}
  const maps={wood:surface('wood'),mesh:surface('mesh'),leather:surface('leather'),stone:surface('stone'),silk:surface('silk')};
- for(const[k,color]of Object.entries({wood:0x61452f,woodInset:0x38261b,ivory:0xd9ceb6,lace:0xe6d9bc,stitch:0xc8b695,rubber:0xbeb29a,tread:0x454237,dark:0x252821,brass:0xac8747,stone:0xe6dcc6,lining:0xe7d5b3,leaf:0x425039,petal:0xece2cb,wear:0xa4977d,meshFabric:0xffffff,leather:0xffffff})){
+ for(const[k,color]of Object.entries({wood:0x61452f,woodInset:0x38261b,ivory:0xfaf4e5,lace:0xfff9ee,stitch:0xe7d5aa,rubber:0xd8d4c5,tread:0x454237,dark:0x252821,brass:0xf4b546,stone:0xdadacc,lining:0xf3deb6,leaf:0x126842,petal:0xfffaf0,wear:0xa4977d,meshFabric:0xffffff,leather:0xffffff})){
  const map=maps[k==='wood'||k==='woodInset'?'wood':k==='stone'?'stone':k==='meshFabric'?'mesh':k==='leather'?'leather':k==='lining'||k==='lace'?'silk':'leather'];
- m[k]=new T.MeshStandardMaterial({color,roughness:k==='brass'?.28:k==='wood'?.29:k==='lining'?.86:.78,metalness:k==='brass'?.78:0,map:k==='brass'?null:map,bumpMap:k==='brass'?null:map,bumpScale:k==='wood'?.008:k==='stone'?.025:.009});}
+ m[k]=new T.MeshStandardMaterial({color,roughness:k==='brass'?.24:k==='wood'?.43:k==='lining'?.86:.78,metalness:k==='brass'?.78:0,map:k==='brass'?null:map,bumpMap:k==='brass'?null:map,bumpScale:k==='wood'?.008:k==='stone'?.025:.009});}
  if(typeof window!=='undefined'){
    const walnut=new T.TextureLoader().load(new URL('../assets/shoe-walnut-v1.webp',import.meta.url).href,()=>{
      if(root.userData.disposed){walnut.dispose();return;}root.userData.requestRender?.();
    });
    walnut.colorSpace=T.SRGBColorSpace;walnut.wrapS=walnut.wrapT=T.RepeatWrapping;walnut.repeat.set(.55,.55);walnut.anisotropy=8;
-   for(const key of ['wood','woodInset']){m[key].map=walnut;m[key].bumpMap=walnut;m[key].bumpScale=.012;m[key].color.setHex(key==='wood'?0xffffff:0xbca58c);}
+   for(const key of ['wood','woodInset']){m[key].map=walnut;m[key].bumpMap=walnut;m[key].bumpScale=.012;m[key].color.setHex(key==='wood'?0xffd6af:0xc68157).multiplyScalar(key==='wood'?1.45:1);}
  }
- m.glow=new T.MeshBasicMaterial({color:0xeac488,transparent:true,opacity:.50});
+ m.glow=new T.MeshBasicMaterial({color:0xffca64,transparent:true,opacity:.76});
  const group=(x=0,y=0,z=0,p=root)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
  function round(w,h,d,x,y,z,key,p=root,r=.04){const s=new T.Shape();r=Math.min(r,w/2,h/2);s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);const o=mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.016,bevelThickness:.016,bevelSegments:3,curveSegments:16}),key,p);o.position.set(x,y,z);return o;}
  const slab=(w,d,h,x,y,z,key,p=root,r=.08)=>{const o=round(w,d,h,x,y,z,key,p,r);o.rotation.x=-Math.PI/2;return o;};
  const tube=(pts,r,key,p=root)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q))),Math.max(12,pts.length*3),r,6,false),key,p);
- function label(text,w,h,x,y,z,p=root){if(typeof document==='undefined')return;const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const ctx=c.getContext('2d');ctx.font=`${c.height*.68}px Georgia`;ctx.fillStyle='#f1dfb9';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,512,c.height/2,990);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,toneMapped:false}));o.position.set(x,y,z);p.add(o);}
+ function label(text,w,h,x,y,z,p=root){if(typeof document==='undefined')return;const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const ctx=c.getContext('2d');ctx.font=`${c.height*.68}px Georgia`;ctx.fillStyle='#fff6d6';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,512,c.height/2,990);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,toneMapped:false}));o.position.set(x,y,z);p.add(o);}
  slab(10.4,5.5,.34,0,-.12,0,'stone',root,.7);slab(10.12,5.24,.06,0,-.18,0,'wood',root,.62);
  round(3.5,.35,.045,0,.025,2.76,'brass');label('Shoe Obituaries',3.2,.27,0,.025,2.83);
  // Gathered lining is a continuous sewn surface with actual folds and UVs.
@@ -118,7 +118,7 @@ export function createArtifact(T,{bake=false,occlusionBake=false}={}){
  }
  const active=group(0,0,0,coffin);active.name=`active-${index}`;for(const z of [-1.455,1.545])tube([[-1.48,-.03,z],[1.48,-.03,z]],.022,'glow',active);
  // Name engraved on the front remains visible even while the lid closes.
- round(.95,.22,.025,0,.62,1.62,'brass',coffin);label(tribute.name,.80,.17,0,.62,1.685,coffin);
+ round(.95,.22,.025,0,.62,1.62,'brass',coffin);label(tribute.name,.85,.20,0,.62,1.685,coffin);
  return {bay,shoe,lid,ui,active,links};});
  // White rose with curled, thin petals rather than a cluster of round balls.
  const rose=group(-.5,.28,2.48);tube([[-1.15,0,.02],[-.1,.02,-.03],[1.25,.08,0]],.017,'leaf',rose);
@@ -130,7 +130,8 @@ export function createArtifact(T,{bake=false,occlusionBake=false}={}){
  root.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.userData.observatoryAO=true;});
  for(const bay of bays)for(const link of bay.links)for(const arm of [link.arm1,link.arm2])arm.traverse(o=>{delete o.userData.observatoryAO;});
  let selected=null,offset=0;
- const animate=time=>{const s=shoeMoment(Math.max(0,time-offset),selected);root.userData.story=s;
+ const animate=time=>display(shoeMoment(Math.max(0,time-offset),selected));
+ function display(s){root.userData.story=s;
  bays.forEach((b,i)=>{const active=!s.overview&&s.index===i;
  // Shoes remain seated; the lid itself reveals each tribute.
  b.lid.rotation.x=s.openness[i]===0?0:-1.92*s.openness[i];
@@ -143,8 +144,14 @@ export function createArtifact(T,{bake=false,occlusionBake=false}={}){
    for(const [arm,from,to] of [[link.arm1,start,elbow],[link.arm2,elbow,end]]){arm.position.copy(from);arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),to.clone().sub(from).normalize());}
  }
  b.active.visible=active;b.ui.update();
- });root.userData.cameraCue={distance:.89,x:0,y:0,z:0,yaw:0};};
- root.userData={artifactId:22,conceptual:true,displayBase:false,studioProfile:'shoeobituaries',groundLevel:-.18,initialYaw:-.05,initialElevation:.66,autoOrbit:false,realTimeAnimation:true,framingTargetY:1.9,cameraFitSway:0,setStep(index,elapsed){selected=index===null?null:Math.max(0,Math.min(3,index));offset=elapsed;},animate};
+ });root.userData.cameraCue={distance:.89,x:0,y:0,z:0,yaw:0};}
+ root.userData={artifactId:22,conceptual:true,displayBase:false,studioProfile:'shoeobituaries',groundLevel:-.18,initialYaw:-.05,initialElevation:.66,autoOrbit:false,realTimeAnimation:true,framingTargetY:1.9,cameraFitSway:0,
+  setStep(index,elapsed,paused=false){
+   selected=index===null?null:Math.max(0,Math.min(3,index));
+   const stillTime=selected===null?REVEAL_SECONDS:MANUAL_OPEN_SECONDS;
+   offset=elapsed-(paused?stillTime:0);
+  },
+  showStill(){display(shoeMoment(MANUAL_OPEN_SECONDS,selected??3));},animate};
  selected=3;animate(0);root.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(root);root.userData.framingPoints=[];for(const x of[bounds.min.x,bounds.max.x])for(const y of[bounds.min.y,bounds.max.y+.1])for(const z of[bounds.min.z,bounds.max.z])root.userData.framingPoints.push(new T.Vector3(x,y,z));
  selected=null;animate(0);root.updateMatrixWorld(true);

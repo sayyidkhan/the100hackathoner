@@ -5,14 +5,14 @@ export function addCrowLighting(THREE, root, city) {
   illumination.name = 'crow-exhibit-lighting';
   root.add(illumination);
   const target = new THREE.Object3D();
-  target.position.set(0, 4.1, -.1);
+  target.position.set(0, 5.3, -.1);
   illumination.add(target);
   const birdKey = new THREE.SpotLight(0xf1f0f5, 48, 15, .69, .75, 2);
   birdKey.position.set(-3.8, 5.7, 5.0);
   birdKey.target = target;
   illumination.add(birdKey);
   const birdRim = new THREE.SpotLight(0xaecfff, 42, 14, .70, .72, 2);
-  birdRim.position.set(1.8, 5.8, -4.6);
+  birdRim.position.set(-1.2, 8.2, -4.1);
   birdRim.target = target;
   illumination.add(birdRim);
 
@@ -72,7 +72,7 @@ export function addCrowLighting(THREE, root, city) {
       night = dark;
       root.userData.studioLightScale = dark ? .48 : .92;
       birdKey.intensity = 65;
-      birdRim.intensity = dark ? 60 : 30;
+      birdRim.intensity = dark ? 138 : 30;
       birdFill.intensity = 65;
       glows.visible = dark;
       animate(lastTime);

@@ -67,9 +67,12 @@ export function createArtifact(T){
  for(const child of root.children){const b=new T.Box3().setFromObject(child);if(!b.isEmpty())for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framing.push(new T.Vector3(x,y,z));}
  const anchor=group();live.push(anchor);const model=finish(28,live),offset=anchor.position.clone();model.remove(anchor);const bottleBase=bottle.position.clone(),scanBase=scan.position.clone(),rewardBase=reward.position.clone(),v=new T.Vector3();
  Object.assign(model.userData,{artifactId:28,displayBase:false,contactFootprint:false,studioProfile:'kitar',groundLevel:0,framingPoints:framing.map(p=>p.add(offset)),cameraFitSway:0,framingTargetY:2.45,initialYaw:.19,initialElevation:.29,autoOrbit:false,realTimeAnimation:true,cycleDuration:KITAR_CYCLE,
+ showStill(){this.animate(14);},
  animate(time){const s=kitarMoment(time);ui.update(s);screen.userData.phase=s.phase;curve.getPoint(s.route,v);nav.position.copy(v).add(offset);nav.visible=s.t>=4&&s.t<15;
  arrows.forEach((g,i)=>g.visible=s.t>=4+i*.6&&s.t<15);scan.visible=s.arrived&&s.t<24;scan.position.copy(scanBase);scan.position.y+=s.phase===2?.018*Math.sin(s.t*3):0;
- bottle.position.copy(bottleBase);bottle.position.y-=s.drop*2.30;bottle.rotation.z=0;bottle.visible=s.t>=12&&s.t<19;
+ // The item is present before navigation. Recognition and rewards still
+ // wait for arrival and the completed deposit respectively.
+ bottle.position.copy(bottleBase);bottle.position.y-=s.drop*2.30;bottle.visible=s.t<19;
  bottleScan.visible=s.detected&&s.t<16;bottleScan.scale.setScalar(1);
  reward.position.copy(rewardBase);lamps.forEach((g,i)=>g.visible=s.reward&&s.t>=19+i*.45&&s.fade>.02);
  model.userData.story={...s};

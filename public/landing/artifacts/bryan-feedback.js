@@ -1,4 +1,5 @@
 import { sculpture } from './sculpture.js';
+import { applyGrain } from './agent-finishes.js';
 
 // A listening companion turns a constellation of conversations into useful signals.
 // Everything is local geometry; the only textures are small, generated labels.
@@ -6,7 +7,8 @@ export function createArtifact(THREE) {
   const { root, materials, mesh, box, disk, ball, line, finish } = sculpture(THREE);
   materials.ceramic = new THREE.MeshPhysicalMaterial({ color: 0xf5eee0, roughness: .24, metalness: .08, clearcoat: .9 });
   materials.coral = new THREE.MeshPhysicalMaterial({ color: 0xe64636, roughness: .28, metalness: .22, clearcoat: .8 });
-  materials.graphite = new THREE.MeshStandardMaterial({ color: 0x18232d, roughness: .38, metalness: .45 });
+  materials.graphite = new THREE.MeshStandardMaterial({ color: 0x18232d, roughness: .32, metalness: .45 });
+  materials.satin = new THREE.MeshStandardMaterial({ color: 0x52606b, roughness: .46, metalness: .58 });
   materials.screen = new THREE.MeshPhysicalMaterial({ color: 0x081d28, roughness: .18, metalness: .32, clearcoat: 1 });
   materials.silver = new THREE.MeshStandardMaterial({ color: 0xb6c5cd, roughness: .3, metalness: .8 });
   materials.gold = new THREE.MeshStandardMaterial({ color: 0xd3ae71, roughness: .33, metalness: .7 });
@@ -40,21 +42,26 @@ export function createArtifact(THREE) {
   function flatRing(radius, tube, y, color, parent = root) {
     const m = ring(radius, tube, 0, y, 0, color, parent); m.rotation.x = Math.PI / 2; return m;
   }
-  function label(text, width, x, y, z, parent, color = '#dcecee', size = 46) {
-    const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 96;
+  function label(text, width, x, y, z, parent, color = '#dcecee') {
+    if (typeof document === 'undefined') return;
+    const canvas = document.createElement('canvas'); canvas.height = 112;
     const ctx = canvas.getContext('2d');
-    ctx.font = `600 ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = color; ctx.fillText(text, 384, 50);
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+    const font = '600 82px Arial, sans-serif';
+    ctx.font = font;
+    canvas.width = Math.ceil(ctx.measureText(text).width + 12);
+    ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color; ctx.fillText(text, canvas.width / 2, 56);
+    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
     const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: .05, depthWrite: false, toneMapped: false });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, width / 8), mat);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, width * canvas.height / canvas.width), mat);
+    m.userData.noShadow = true;
     m.position.set(x, y, z); parent.add(m); return m;
   }
 
   // Concentric machined stage, with illuminated seams and a fine perimeter scale.
   disk(2.7, .13, 0, .065, 0, 'graphite');
   disk(2.64, .10, 0, .17, 0, 'silver');
-  disk(2.60, .08, 0, .25, 0, 'graphite');
+  disk(2.60, .08, 0, .25, 0, 'satin');
   flatRing(2.63, .018, .205, 'signal');
   flatRing(2.46, .013, .298, 'gold');
   for (let i = 0; i < 64; i++) {
@@ -87,7 +94,7 @@ export function createArtifact(THREE) {
   }
   const title = keep('halo-title', -.3, 3.16, -.78);
   rounded(1.15, .27, .09, 0, 0, 0, 'graphite', title);
-  label('B R Y A N', 1.15, 0, 0, .054, title, '#fff0dd', 55);
+  label('B R Y A N', .87, 0, 0, .054, title, '#fff0dd');
 
   // Bryan: an oversized ceramic head, smoked visor, headphones and a soft body.
   const bryan = keep('bryan', -.3, 1.28, -.12);
@@ -126,11 +133,12 @@ export function createArtifact(THREE) {
     const avatar = disk(.105, .017, -.37, .15, .093, 'coral', g); avatar.rotation.x = Math.PI / 2;
     ball(.032, -.37, .17, .114, 'ceramic', g);
     const torso = ball(.046, -.37, .10, .111, 'ceramic', g); torso.scale.set(1, .62, .22);
-    rounded(.53, .023, .01, .12, .19, .089, 'silver', g, .01);
-    rounded(.31, .018, .01, .01, .105, .089, 'route', g, .008);
+    const [caption, width] = {voice:['Voice',.48], rating:['Rating',.54], text:['Follow-up',.71]}[type];
+    label(caption, width, .122, .153, .097, g, '#f5f7f5');
+    rounded(.88, .009, .01, 0, .001, .089, 'route', g, .004);
     const bars = [];
     if (type === 'voice') {
-      for (let i = 0; i < 17; i++) bars.push(rounded(.026, .19, .015, -.40 + i * .05, -.13, .09, 'signal', g, .011));
+      for (let i = 0; i < 17; i++) bars.push(rounded(.03, .21, .015, -.40 + i * .05, -.15, .09, 'signal', g, .011));
     } else if (type === 'rating') {
       for (let i = 0; i < 5; i++) {
         const star = new THREE.Shape();
@@ -142,15 +150,19 @@ export function createArtifact(THREE) {
     }
     conversations.push({ g, bars, y, yaw }); return g;
   }
-  conversation('spoken-feedback', -1.88, 1.83, .35, -.12, 'voice');
-  conversation('event-rating', -1.38, .95, 1.67, .13, 'rating');
-  conversation('follow-up', 1.29, .82, 1.52, -.21, 'text');
+  conversation('spoken-feedback', -1.96, 1.88, .35, .09, 'voice');
+  conversation('event-rating', -1.48, .94, 1.48, .05, 'rating');
+  conversation('follow-up', 1.36, .87, 1.48, -.24, 'text');
+  for (const {g} of conversations) {
+    g.rotation.x = -.19;
+    g.scale.setScalar(1.09);
+  }
 
   // A separate insights panel makes the transformation legible at a glance.
   const report = keep('insights-panel', 1.49, 2.08, -.10); report.rotation.y = -.18;
   rounded(1.44, 1.83, .13, 0, 0, 0, 'gold', report, .13);
   rounded(1.34, 1.73, .05, 0, 0, .081, 'screen', report, .10);
-  label('EVENT INSIGHTS', 1.35, 0, .67, .117, report, '#d5e6eb', 48);
+  label('Event insights', 1.17, 0, .67, .117, report, '#edf6f8');
   rounded(1.08, .012, .014, 0, .48, .119, 'route', report);
   const chartBars = [];
   for (let i = 0; i < 5; i++) {
@@ -159,22 +171,25 @@ export function createArtifact(THREE) {
     chartBars.push({ bar, h });
   }
   rounded(1.08, .016, .015, 0, -.16, .12, 'silver', report);
-  for (let i = 0; i < 3; i++) {
-    ball(.029, -.49, -.32 - i * .15, .127, i === 0 ? 'warm' : 'signal', report);
-    rounded(.82 - i * .11, .027, .012, -.0 - i * .055, -.32 - i * .15, .12, 'silver', report, .01);
-  }
-  label('LISTEN  /  LEARN  /  IMPROVE', 1.32, 0, -.76, .121, report, '#80cbd0', 29);
+  ['Themes','Ratings','Next steps'].forEach((caption, i) => {
+    const width = [.61,.59,.86][i], y = -.31 - i * .201;
+    ball(.034, -.52, y, .127, i === 0 ? 'warm' : 'signal', report);
+    label(caption, width, -.402 + width / 2, y, .122, report);
+  });
+  report.rotation.x = -.17;
+  report.scale.setScalar(1.09);
+  report.position.set(1.59, 2.28, -.18);
   // Small freestanding badge at the front of the installation.
   const plaque = keep('stage-caption', 0, .36, 2.23); plaque.rotation.x = -.32;
-  rounded(1.50, .27, .05, 0, 0, 0, 'graphite', plaque, .045);
-  label('EVERY VOICE MATTERS', 1.47, 0, 0, .033, plaque, '#c9d8dd', 43);
+  rounded(1.79, .30, .05, 0, 0, 0, 'graphite', plaque, .045);
+  label('Every voice matters', 1.55, 0, 0, .033, plaque, '#e9f2f2');
 
   // Visible fine rails carry bright packets from attendee conversations to Bryan,
   // then upward into the structured report. Paths stay inside the framing bounds.
   const curves = [
     [[-1.87, 1.45, .35], [-1.84, .85, .65], [-1.05, .64, .62], [-.51, 1.2, .13]],
-    [[-1.35, .57, 1.64], [-.99, .42, 1.50], [-.59, .60, .88], [-.30, 1.20, .25]],
-    [[1.28, .49, 1.49], [.92, .40, 1.10], [.35, .64, .69], [-.05, 1.21, .24]],
+    [[-1.48, .78, 1.42], [-.99, .42, 1.50], [-.59, .60, .88], [-.30, 1.20, .25]],
+    [[1.36, .68, 1.41], [.92, .40, 1.10], [.35, .64, .69], [-.05, 1.21, .24]],
     [[.32, 1.7, -.08], [.62, 2.06, -.15], [.61, 2.57, -.11], [.85, 2.69, -.06]],
   ].map(points => {
     line(points, .015, 'route');
@@ -196,6 +211,21 @@ export function createArtifact(THREE) {
   const coralLight = new THREE.PointLight(0xff7451, 2.5, 4, 2); coralLight.position.set(-.5, 2.5, -.5); lights.add(coralLight);
 
   const model = finish(56, preserved);
+  applyGrain(THREE, model, materials.satin, 'metal');
+  const framingPoints = [];
+  for (let i = 0; i < 64; i++) {
+    const a = Math.PI * i / 32;
+    framingPoints.push(new THREE.Vector3(Math.cos(a)*2.72,0,Math.sin(a)*2.72));
+    framingPoints.push(new THREE.Vector3(-.30+Math.cos(a)*1.65,2.08+Math.sin(a)*1.65,-.93));
+  }
+  for (const panel of [...conversations.map(c=>c.g),report]) {
+    const bounds = new THREE.Box3().setFromObject(panel).expandByScalar(.06);
+    for (const x of [bounds.min.x,bounds.max.x]) for (const y of [bounds.min.y,bounds.max.y]) {
+      for (const z of [bounds.min.z,bounds.max.z]) framingPoints.push(new THREE.Vector3(x,y,z));
+    }
+  }
+  Object.assign(model.userData, {displayBase:false,groundLevel:0,initialYaw:-.115,
+    initialElevation:.28,autoOrbit:false,cameraFitSway:0,framingPoints});
   const bryanY = bryan.position.y, hoverY = hover.position.y;
   const floating = conversations.map(({ g }) => g.position.y);
   const reportY = report.position.y;
@@ -235,8 +265,6 @@ export function createArtifact(THREE) {
     coralLight.intensity = dark ? 3.5 : .4;
   };
   model.userData.animate(0);
-  // Reserve the small hover envelope even when opened with reduced motion enabled.
-  model.userData.framingBounds = new THREE.Box3().setFromObject(model).expandByScalar(.09);
   model.userData.setTheme('light');
   return model;
 }

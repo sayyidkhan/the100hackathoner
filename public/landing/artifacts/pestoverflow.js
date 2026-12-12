@@ -126,6 +126,7 @@ export function createArtifact(T){
  const framingPoints=[];out.updateMatrixWorld(true);for(const child of out.children){if(child===pulse||child===route)continue;const b=new T.Box3().setFromObject(child);if(b.isEmpty())continue;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framingPoints.push(new T.Vector3(x,y,z));}
  Object.assign(out.userData,{studioProfile:'pestoverflow',initialYaw:-.09,initialElevation:.28,appFirst:true,cycle:PESTOVERFLOW_CYCLE,framingPoints});
  const stories=[['Monitoring the kitchen','The camera watches the floor beside the cabinets.','neutral'],['Pest activity detected','The mouse has entered the monitored area.','thinking'],['Alert on its way','The event and its location are sent to the owner.','thinking'],['The owner knows where to act','A kitchen event appears in the app with a notification receipt.','complete'],['Monitoring resumes','The event stays recorded while the scene prepares to replay.','neutral']];
+ out.userData.showStill=()=>out.userData.animate(9);
  out.userData.animate=time=>{
   const s=pestMoment(time),t=s.t;mouse.position.copy(start);mouse.position.x+=s.travel*1.57;
   mouse.rotation.y=0;animal.animate(t,s.gait);

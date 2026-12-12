@@ -3,8 +3,8 @@
 export function craftedShoe(T,kit,parent,color,high=false){
  const {materials:m,mesh}=kit,g=new T.Group();parent.add(g);
  const suffix=high?'basket':color.toString(16),body='upper'+suffix,overlay='overlay'+suffix;
- m[body]=new T.MeshStandardMaterial({color,roughness:.92,map:m.meshFabric.map,bumpMap:m.meshFabric.map,bumpScale:.014,side:T.DoubleSide});
- m[overlay]=new T.MeshStandardMaterial({color,roughness:.72,map:m.leather.map,bumpMap:m.leather.map,bumpScale:.008,side:T.DoubleSide});
+ m[body]=new T.MeshStandardMaterial({color,roughness:.83,map:m.meshFabric.map,bumpMap:m.meshFabric.map,bumpScale:.014,side:T.DoubleSide});
+ m[overlay]=new T.MeshStandardMaterial({color:new T.Color(color).multiplyScalar(.64),roughness:.48,map:m.leather.map,bumpMap:m.leather.map,bumpScale:.008,side:T.DoubleSide});
  const tube=(pts,r,key,segments=32)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),segments,r,6,false),key,g);
  const v=(x,y,z)=>new T.Vector3(x,y,z);
  function section(x,a,offset=0){const u=(x+1.42)/2.72;

@@ -175,6 +175,7 @@ export function createArtifact(T, { bake = false } = {}) {
   const apertureAzimuth=PI-(3.2-1.25/2);
   for(const x of [-.52,.52])for(const y of [-.36,.36])for(const z of [-.07,.07])framingPoints.push(chart.localToWorld(new T.Vector3(x,y,z)));
   Object.assign(root.userData,{artifactId:42,conceptual:true,studioProfile:'astrodegen',displayBase:false,contactFootprint:false,groundLevel:0,initialYaw:-.22,initialElevation:.31,autoOrbit:false,framingPoints,animationDuration:24,realTimeAnimation:true,
+    showStill(){this.animate(11);}, // Full moon, tracking telescope and matching chart.
     animate(time){const t=((Number.isFinite(time)?time:0)%24+24)%24;
       // A 22-second left-to-right pass, followed by an invisible return and
       // short fade-in at the left horizon. Never show a reverse crossing.

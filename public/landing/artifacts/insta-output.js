@@ -8,7 +8,21 @@ export function instaOutput(T,video=false){if(typeof document==='undefined')retu
  else if(i===5){for(let j=0;j<4;j++){rect(52+j*51,115-j*23,34,25+j*23,['#a6c3a6','#7ba78d','#4a8c73','#266b57'][j]);}x.strokeStyle='#c0a263';x.lineWidth=4;x.beginPath();x.moveTo(50,94);x.lineTo(220,20);x.stroke();}
  else {circle(140,65,39,'#b6cdb5');circle(140,65,27,'#eef2de');x.strokeStyle='#b59958';x.lineWidth=13;x.beginPath();x.moveTo(168,95);x.lineTo(205,134);x.stroke();}
  x.restore();}
-function draw(s){const key=[s.phase,s.index,s.cards.map(v=>Math.round(v*4)),Math.round(s.video*40),Math.round(s.fade*15)].join(':');if(key===last)return;last=key;rect(0,0,800,c.height,'#f3f0e4');
- if(video){text('OR / ONE EXPLAINER VIDEO',33,58,27);rect(30,85,740,280,'#d4e7d5');art(Math.floor(s.video*9),30,85,740,280);x.fillStyle='#fff8e5';x.beginPath();x.moveTo(378,258);x.lineTo(378,302);x.lineTo(417,280);x.fill();rect(35,392,730,8,'#bdccba');rect(35,392,730*s.video,8,'#377e69');text(s.phase===3?'Playing a simplified explanation':'Same source. Another way to learn.',35,443,23);}
- else {text('Instareadr',42,132,64);text('Large ideas. Simple learning.',44,188,28);text('10 Instagram-style sections',44,271,32);if(s.phase<2){text(s.phase===0?'Reading your source…':'AI is distilling the lesson…',45,410,32);for(let i=0;i<10;i++)rect(45,480+i*45,660-(i%3)*60,9,'#b0bfa8');rect(45,1040,710*s.process,12,'#3e8c72');}else {for(let i=0;i<10;i++){const a=42+(i%2)*370,b=320+Math.floor(i/2)*180;x.globalAlpha=s.cards[i];rect(a,b,345,161,s.index===i&&s.phase===2?'#c6dfc7':'#e3e8db');text(String(i+1).padStart(2,'0'),a+19,b+35,24);art(i,a+10,b+42,325,77);text(names[i],a+19,b+135,25);x.globalAlpha=1;}text(s.phase===3?'Or watch one short video →':'One section. One clear idea.',45,1285,28);}rect(280,1365,240,7,'#285747');}
+function draw(s){const key=[s.phase,s.index,s.cards.map(v=>Math.round(v*4)),Math.round(s.video*40),Math.round(s.process*32),Math.round(s.fade*15)].join(':');if(key===last)return;last=key;rect(0,0,800,c.height,'#f3f0e4');
+ // A sample illustrates the format while the actual lesson is being read.
+ if(video&&s.phase<2){
+  text('SAMPLE   /   01',35,58,28);
+  art(0,35,80,730,278);
+  text(names[0],35,421,42);
+ }
+ else if(video){text('OR / ONE EXPLAINER VIDEO',33,58,27);rect(30,85,740,280,'#d4e7d5');art(Math.floor(s.video*9),30,85,740,280);x.fillStyle='#fff8e5';x.beginPath();x.moveTo(378,258);x.lineTo(378,302);x.lineTo(417,280);x.fill();rect(35,392,730,8,'#bdccba');rect(35,392,730*s.video,8,'#377e69');text(s.phase===3?'Playing a simplified explanation':'Same source. Another way to learn.',35,443,23);}
+ else {text('Instareadr',42,132,64);text('Large ideas. Simple learning.',44,188,28);text('10 Instagram-style sections',44,271,32);if(s.phase<2){
+  rect(42,326,716,512,'#dfe9da');
+  art(1,62,346,676,336);
+  text('SAMPLE   /   02',72,735,24);
+  text(names[1],72,797,44);
+  text(s.phase===0?'Reading your source…':'AI is distilling the lesson…',45,973,36);
+  rect(45,1020,710,16,'#ccd6c6');
+  rect(45,1020,710*s.process,16,'#3e8c72');
+ }else {for(let i=0;i<10;i++){const a=42+(i%2)*370,b=320+Math.floor(i/2)*180;x.globalAlpha=s.cards[i];rect(a,b,345,161,s.index===i&&s.phase===2?'#c6dfc7':'#e3e8db');text(String(i+1).padStart(2,'0'),a+19,b+35,24);art(i,a+10,b+42,325,77);text(names[i],a+19,b+135,25);x.globalAlpha=1;}text(s.phase===3?'Or watch one short video →':'One section. One clear idea.',45,1285,28);}rect(280,1365,240,7,'#285747');}
  if(s.fade<1){x.fillStyle=`rgba(243,240,228,${1-s.fade})`;x.fillRect(0,video?80:290,800,c.height);}map.needsUpdate=true;}return {material:new T.MeshBasicMaterial({map,toneMapped:false}),update:draw};}

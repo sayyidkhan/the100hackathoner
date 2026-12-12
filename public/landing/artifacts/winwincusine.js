@@ -191,16 +191,20 @@ export function createArtifact(T){
  }
  const practicals=[];
  for(const x of [-1.3,1.3]){const light=new T.PointLight(0xffce86,1.3,3.5,2);light.position.set(x,1.72,.25);shop.add(light);practicals.push(light);}
- const output=finish(21,[...labels,dishes,phone,halo,...tokens,...badges,...practicals]);
+ const tableLight=new T.PointLight(0xffc478,.25,2.55,1.7);
+ tableLight.position.set(-.22,2.72,1.42);root.add(tableLight);
+ const output=finish(21,[...labels,dishes,phone,halo,...tokens,...badges,...practicals,tableLight]);
  const offset=tokens[0].position.clone().sub(routes[0].getPoint(0).add(new T.Vector3(0,.05,0))),mealScale=dishes.scale.clone();
  const stories=[['Everyone gets a say','Three friends share what they feel like eating.'],['Bring the tastes together','WinWinCusine combines the group’s food preferences.'],['Find a place for the whole group','One recommendation brings everyone to the same table.']];
  Object.assign(output.userData,{studioProfile:'winwincusine',initialYaw:-.12,initialElevation:.26,autoOrbit:false,cycle:CUISINE_CYCLE});
  output.traverse(o=>{if(o.isMesh&&(o.material===m.glow||o.material===m.glass)){o.castShadow=false;o.receiveShadow=false;}});
+ output.userData.showStill=()=>output.userData.animate(12);
  output.userData.animate=time=>{
   const s=cuisineMoment(time);screen.update(s.t>=20?0:s.count,s.matched);
   tokens.forEach((o,i)=>{o.visible=s.journey[i]>0&&s.journey[i]<1;o.position.copy(routes[i].getPointAt(s.journey[i])).add(offset);o.position.y+=.05;});
   badges.forEach((o,i)=>{o.visible=s.t<20&&s.count>i;});
   halo.visible=s.t>=6.2&&s.t<20;halo.scale.setScalar(1+.018*Math.sin(s.t*2));
+  tableLight.intensity=.25+1.85*s.reveal;
   dishes.visible=s.reveal>.001;dishes.scale.copy(mealScale).multiplyScalar(Math.max(.001,s.reveal));
   m.bulb.emissiveIntensity=.5+s.reveal*1.0;m.window.emissiveIntensity=.18+s.reveal*.32;
   const story=stories[s.index];output.userData.story={index:s.index,step:`0${s.index+1} / 03`,title:story[0],detail:story[1],tone:s.matched?'complete':'neutral'};

@@ -14,8 +14,8 @@ export function createArtifact(T){
  function torus(r,t,x,y,z,key,p=root){const o=mesh(new T.TorusGeometry(r,t,6,40),key,p);o.position.set(x,y,z);return o;}
  // An open reading desk, with the phone as the focal object.
  slab(13.4,4.4,.25,.55,0,0,'stone',root,.65);slab(13.3,4.3,.045,.55,-.02,0,'ink',root,.62);
- const brand=group(0,.195,1.70);brand.rotation.x=-Math.PI/2;text('INSTAREADR',2.25,.25,0,0,.01,brand,'#315f53');
- const book=group(-3.35,1.75,.05);book.rotation.x=-.65;book.rotation.y=.12;book.rotation.z=.04;
+ const brand=group(0,.27,1.70);brand.rotation.x=-Math.PI/2;text('INSTAREADR',2.25,.25,0,0,.01,brand,'#315f53');
+ const book=group(-3.82,1.75,.44);book.rotation.x=-.65;book.rotation.y=.12;book.rotation.z=.04;
  round(4.05,3.12,.075,0,0,0,'ink',book,.06);
  function pageTexture(side){if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=768;c.height=1100;const cx=c.getContext('2d');cx.fillStyle='#f1e7d2';cx.fillRect(0,0,768,1100);cx.fillStyle='#365548';cx.font='24px Arial';cx.fillText('INSTAREADR / SOURCE',65,80);cx.font='42px Georgia';cx.fillText(side<0?'The long version':'How it works',65,161);const lines=side<0?['A distributed ledger records','information across a network.','Participants maintain copies','on multiple computers, rather','than relying on one server.','','Updates are grouped into blocks.','Each new block references the','previous one, creating a history','that the network can check.']:['A shared set of rules determines','which updates can be accepted.','These rules vary between networks','and the purpose of each design.','','Cryptographic keys authorise','actions. Private keys must remain','secret to protect their owner.','','Understanding the structure','makes the ideas easier to follow.'];cx.font='26px Georgia';lines.forEach((v,i)=>{if(i===2||i===7){cx.fillStyle='#b7d4b7';cx.fillRect(60,228+i*49,650,35);}cx.fillStyle='#526052';cx.fillText(v,65,255+i*49);});cx.font='22px Georgia';cx.fillText(side<0?'01 — Shared records':'02 — Rules & ownership',65,978);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;}
  for(const side of [-1,1]){const mat=new T.MeshStandardMaterial({color:0xf5ecda,roughness:.9,map:pageTexture(side)});m['page'+side]=mat;
@@ -23,10 +23,16 @@ export function createArtifact(T){
  line([[0,-1.52,.19],[0,0,.19],[0,1.52,.19]],.028,'gold',book);
  // A ribbon bookmark grounds the source as a real reading object.
  const ribbon=round(.14,.80,.012,.58,-1.47,.25,'teal',book,.015);ribbon.rotation.z=.08;
- for(const x of [-4.85,-1.85]){box(.06,.57,.65,x,.48,-.30,'gold');slab(.42,.95,.08,x,.19,-.25,'ink');}
+ // Inclined book rests keep the cover clear of the paper stack.
+ book.updateMatrix();
+ for(const side of [-1,1]){
+  const foot=new T.Vector3(side*1.43,-1.24,0).applyMatrix4(book.matrix);
+  slab(.45,.89,.09,foot.x,.25,foot.z-.14,'ink');
+  box(.12,foot.y-.32,.10,foot.x,(foot.y+.32)/2,foot.z,'gold');
+ }
  const scan=group();box(2.9,.025,.015,0,0,0,'light',scan);live.push(scan);
- for(let j=0;j<43;j++){const page=slab(2.5+(j%3)*.04,1.38,.045,-3.6+(j%4)*.014,1.95+j*.075,-1.10,'cream',root,.02);page.rotation.y=(j%3-1)*.02;}
- round(2.32,.68,.035,-3.6,4.72,-.36,'ink');text('LARGE SOURCE',2.12,.20,-3.6,4.84,-.31,root);text('MATERIAL',2.12,.20,-3.6,4.59,-.31,root);
+ for(let j=0;j<65;j++){const page=slab(2.5+(j%3)*.04,1.07,.071,-3.82+(j%4)*.014,.26+j*.075,-1.54,'cream',root,.02);page.rotation.y=(j%3-1)*.02;}
+ round(2.32,.68,.035,-3.82,4.68,-.97,'ink');text('LARGE SOURCE',2.12,.20,-3.82,4.80,-.92,root);text('MATERIAL',2.12,.20,-3.82,4.55,-.92,root);
  // Glass distillation vessel with layered machined fittings and visible circuitry.
  for(const [r,y,h,key] of [[1.18,.36,.19,'ink'],[1.13,.50,.14,'gold'],[1.04,.65,.12,'teal'],[1.12,.76,.08,'gold'],[1.06,4.42,.12,'gold'],[1.15,4.56,.11,'gold'],[.76,4.85,.12,'gold'],[.53,4.98,.12,'ink'],[.52,5.09,.09,'gold']])disk(r,h,-.45,y,-.27,key);
  disk(1.02,3.60,-.45,2.60,-.27,'glass');
@@ -41,20 +47,27 @@ export function createArtifact(T){
  const rotor=group(-.45,3.75,-.27);for(let i=0;i<9;i++){const a=i/9*Math.PI*2;ball(.043,Math.cos(a)*.67,0,Math.sin(a)*.67,'light',rotor);}batch(rotor);live.push(rotor);
  const extracts=[];for(let i=0;i<5;i++){const g=group(),pos=[],uv=[],ix=[];for(let j=0;j<=24;j++){const u=j/24;for(const v of [-1,1]){pos.push((u-.5)*1.05,v*.065,Math.sin(u*Math.PI)*.15);uv.push(u,(v+1)/2);}if(j<24){const a=j*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();mesh(geo,'mint',g).material.side=T.DoubleSide;for(let j=0;j<6;j++)box(.08,.008,.008,-.40+j*.16,0,.10,'teal',g);batch(g);live.push(g);extracts.push(g);}
  // Main reading screen, brass dock and side controls.
- const phone=group(3.25,3.30,.10);phone.rotation.y=-.16;phone.scale.setScalar(1.18);
+ const phoneX=2.91,phone=group(phoneX,3.39,.10);phone.name='insta-phone';phone.rotation.y=-.16;phone.scale.setScalar(1.18);
  round(2.7,5.10,.16,0,0,0,'gold',phone,.23);round(2.60,5.0,.17,0,0,.04,'ink',phone,.22);
- const ui=instaOutput(T),screen=new T.Mesh(new T.PlaneGeometry(2.35,4.57),ui.material);screen.position.z=.225;screen.name='insta-screen';phone.add(screen);round(.72,.13,.025,0,2.24,.24,'ink',phone,.06);box(.04,.35,.06,-1.37,.7,.07,'gold',phone);box(.04,.20,.06,-1.37,1.23,.07,'gold',phone);live.push(phone);slab(3.28,1.1,.13,3.25,.18,.22,'ink');
- const videoUI=instaOutput(T,true),videoPanel=group(5.4,1.70,.45);videoPanel.rotation.x=-.20;
- round(2.30,1.46,.09,0,0,0,'ink',videoPanel,.10);const videoFace=new T.Mesh(new T.PlaneGeometry(2.14,1.26),videoUI.material);videoFace.position.z=.11;videoPanel.add(videoFace);live.push(videoPanel);disk(.42,.10,5.4,.30,.45,'gold');box(.065,.68,.065,5.4,.66,.45,'gold');
+ const ui=instaOutput(T),screen=new T.Mesh(new T.PlaneGeometry(2.35,4.57),ui.material);screen.position.z=.225;screen.name='insta-screen';phone.add(screen);round(.72,.13,.025,0,2.24,.24,'ink',phone,.06);box(.04,.35,.06,-1.37,.7,.07,'gold',phone);box(.04,.20,.06,-1.37,1.23,.07,'gold',phone);live.push(phone);slab(3.28,1.1,.13,phoneX,.255,.22,'ink');
+ const videoX=5.86,videoUI=instaOutput(T,true),videoPanel=group(videoX,1.70,.45);
+ videoPanel.name='insta-display';videoPanel.rotation.set(-.18,-.21,0);videoPanel.scale.setScalar(.93);
+ round(2.30,1.46,.09,0,0,0,'ink',videoPanel,.10);const videoFace=new T.Mesh(new T.PlaneGeometry(2.14,1.26),videoUI.material);videoFace.position.z=.11;videoPanel.add(videoFace);live.push(videoPanel);disk(.42,.10,videoX,.30,.45,'gold');box(.065,.81,.065,videoX,.68,.45,'gold');
  const routes=[[[-1.6,1.75,.8],[-1.5,2.15,.7],[-.45,2.2,.45]],[[-.45,2.2,.45],[1.0,2.75,.6],[1.7,3.4,.24]]];
  const curves=routes.map(p=>new T.CatmullRomCurve3(p.map(v=>new T.Vector3(...v)))),pulses=[];
  // Flow is shown by moving extracts, without rigid wires crossing the lesson.
  for(let i=0;i<2;i++){const g=group();ball(.05,0,0,0,'light',g);live.push(g);pulses.push(g);}
  const outputFlow=group();for(let j=0;j<3;j++)line([[.6,2.8+j*.10,-.2],[1.05,3.05+j*.12,-.12],[1.6,3.4+j*.1,.16]],.013,'light',outputFlow);live.push(outputFlow);batch(outputFlow);
+ const chamber=new T.PointLight(0x74f7cc,1.1,2.7,1.6);
+ chamber.position.set(-.45,2.92,.24);root.add(chamber);live.push(chamber);
  const anchor=group();live.push(anchor);const model=finish(32,live),offset=anchor.position.clone();model.remove(anchor);model.traverse(o=>{if(o.material===m.glass){o.castShadow=false;o.renderOrder=2;}});const v=new T.Vector3();
  Object.assign(model.userData,{artifactId:32,displayBase:false,contactFootprint:false,studioProfile:'instareadr',groundLevel:0,initialYaw:.12,initialElevation:.23,framingTargetY:2.4,cameraFitSway:0,autoOrbit:false,realTimeAnimation:true,cycleDuration:INSTA_CYCLE,
- animate(time){const s=instaMoment(time);model.userData.story=s;ui.update(s);videoUI.update(s);videoPanel.visible=s.process===1;outputFlow.visible=s.process===1&&s.fade>.05;screen.userData.phase=s.phase;
- scan.visible=s.t>=1&&s.t<5;scan.position.set(-3.35,2.9-s.ingest*1.6,1.15+s.ingest*.35).add(offset);rotor.rotation.y=s.phase===1?s.t*.8:s.process*Math.PI*2; m.light.emissiveIntensity=.35+(s.phase===1?1.5*Math.sin(s.t*3)**2:0);
+ showStill(){this.animate(18);},
+ animate(time){const s=instaMoment(time);model.userData.story=s;ui.update(s);videoUI.update(s);outputFlow.visible=s.process===1&&s.fade>.05;screen.userData.phase=s.phase;
+ scan.visible=s.t>=1&&s.t<5;scan.position.set(0,1.28-2.56*s.ingest,.45).applyMatrix4(book.matrix).add(offset);scan.quaternion.copy(book.quaternion);rotor.rotation.y=s.phase===1?s.t*.8:s.process*Math.PI*2;
+ const charge=s.phase===1?Math.sin(s.t*3)**2:0;
+ m.light.emissiveIntensity=.85+1.35*charge;
+ chamber.intensity=1.25+1.6*charge;
  extracts.forEach((g,i)=>{const f=Math.max(0,Math.min(1,(s.t-3-i*.42)/2));g.visible=f>0&&f<1;g.position.set(-2.8+f*2.35,1.9+f*.3,.9-f*.6+Math.sin(f*Math.PI)*.3).add(offset);g.scale.setScalar(1-f*.55);});
  pulses.forEach((g,i)=>{const f=i===0?s.ingest:s.process;g.visible=f>0&&f<1;curves[i].getPoint(f,v);g.position.copy(v).add(offset);});
  }});model.userData.animate(0);return model;

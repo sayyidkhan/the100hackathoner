@@ -36,6 +36,9 @@ function timeAt(progress){let lo=0,hi=22;for(let i=0;i<50;i++){const mid=(lo+hi)
 assert(litFraction(0)<.01,'New moon at left horizon');
 assert(Math.abs(litFraction(timeAt(.25))-.5)<.02,'Waxing quarter');
 assert(litFraction(11)>.99,'Full moon at arc midpoint');
+pose(0);
+root.userData.showStill();
+assert(moon.visible && moon.userData.sunlight.value.z > .99, 'Reduced motion shows a full moon');
 assert(Math.abs(litFraction(timeAt(.75))-.5)<.02,'Waning quarter');
 assert(litFraction(22)<.01,'New moon at right horizon');
 let previousX=-Infinity;

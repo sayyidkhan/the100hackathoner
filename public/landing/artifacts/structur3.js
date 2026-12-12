@@ -14,7 +14,7 @@ export function createArtifact(T){
  slab(13.0,4.3,.23,0,0,0,'stone',root,.35);label('Structur3',2.15,.28,-4.55,.13,2.18);
  // One large browser, one section library. The page itself is built from moving 3D modules.
  const page=group(1.65,3.85,-.23);round(7.85,7.20,.16,0,0,0,'blue',page,.24);round(7.74,7.12,.13,0,0,.15,'stone',page,.21);round(7.55,.60,.06,0,3.20,.29,'cream',page,.12);label('Structur3',1.60,.30,-1.76,3.20,.38,page);for(let i=0;i<3;i++)ball(.048,-3.48+i*.17,3.20,.38,i===2?'sage':'blue',page);
- const library=group(-4.83,3.20,-.14);round(2.65,5.91,.17,0,0,0,'blue',library,.20);round(2.60,5.85,.16,0,0,.15,'stone',library,.18);label('SECTIONS',1.95,.27,0,2.53,.35,library);label('Drag into your page',2.08,.17,0,2.18,.35,library);
+ const library=group(-4.83,3.20,-.14);round(2.65,5.91,.17,0,0,0,'blue',library,.20);round(2.60,5.85,.16,0,0,.15,'stone',library,.18);label('SECTIONS',1.95,.27,0,2.66,.35,library);label('Drag into your page',2.08,.17,0,2.36,.35,library);
  const targetPos=[[1.65,5.23,.12],[1.65,2.55,.12],[1.65,.94,.12]],sourcePos=[[-4.83,4.66,.32],[-4.83,3.00,.32],[-4.83,1.34,.32]],sizes=[[7.10,3.03],[7.10,2.10],[7.10,.77]];
  // Empty slots remain visible while a section is being placed.
  for(let i=0;i<3;i++){const [w,h]=sizes[i],[x,y,z]=targetPos[i];round(w,h,.03,x,y,z-.015,'cream');label(['Drop a hero section','Add your selected work','Add a contact section'][i],3.3,.23,x,y,z+.03,root,'#a0a69f');}
@@ -43,6 +43,7 @@ export function createArtifact(T){
  const anchor=group();live.push(anchor);root.updateMatrixWorld(true);const framing=[];for(const c of root.children){if(c===cursor||sections.includes(c))continue;const b=new T.Box3().setFromObject(c);if(!b.isEmpty())for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])framing.push(new T.Vector3(x,y,z));}
  const model=finish(33,live),offset=anchor.position.clone();model.remove(anchor);
  Object.assign(model.userData,{artifactId:33,displayBase:false,contactFootprint:false,studioProfile:'structur3',groundLevel:0,framingPoints:framing.map(p=>p.add(offset)),cameraFitSway:0,initialYaw:.09,initialElevation:.15,framingTargetY:3.8,autoOrbit:false,realTimeAnimation:true,cycleDuration:STRUCTUR_CYCLE,
+ showStill(){this.animate(23);},
  animate(time){const s=structurMoment(time);model.userData.story=s;model.userData.published=s.live;
  sections.forEach((g,i)=>{const f=s.blocks[i],a=new T.Vector3(...sourcePos[i]),b=new T.Vector3(...targetPos[i]);g.position.copy(a.lerp(b,f)).add(offset);g.position.z+=Math.sin(f*Math.PI)*.65;g.scale.setScalar(.285+.715*f);g.rotation.z=Math.sin(f*Math.PI)*-.06;g.visible=f>0&&s.fade>.001;sectionMats[i].forEach(mat=>mat.opacity=s.fade);});
  const active=s.blocks.findIndex(f=>f>0&&f<1);cursor.visible=(active>=0||s.phase==='Approve')&&s.fade>.02;if(active>=0){cursor.position.copy(sections[active].position);cursor.position.x+=1.1;cursor.position.y-=.40;cursor.position.z+=.65;}else cursor.position.set(4.5,7.06,.50).add(offset);
